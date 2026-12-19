@@ -96,7 +96,11 @@ const mats=g.materials.map(m=>{
   vertexShader:`
   varying vec3 wp,wn,tint;
   varying vec2 st;
-  void main(){wp=position;wn=normal;tint=color;st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}
+  void main(){
+   wp=(modelMatrix*vec4(position,1.)).xyz;
+   wn=mat3(modelMatrix)*normal;
+   tint=color;st=uv;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+  }
   `,
   fragmentShader:`
   varying vec3 wp,wn,tint;
@@ -255,6 +259,11 @@ const mats=g.materials.map(m=>{
    #include <colorspace_fragment>
   }`})
 })
+// The standalone walkthrough starts open. The puzzle layer starts locked.
+const labDoor=new T.Group()
+labDoor.position.set(1.486,0,1.025)
+labDoor.rotation.y=Math.PI/2
+group.add(labDoor)
 for(let mesh of g.meshes)for(let p of mesh.primitives){
  const geo=new T.BufferGeometry()
  for(let [key,name] of Object.entries({POSITION:'position',NORMAL:'normal',COLOR_0:'color',TEXCOORD_0:'uv'})){
@@ -262,7 +271,11 @@ for(let mesh of g.meshes)for(let p of mesh.primitives){
  geo.setAttribute(name,new T.BufferAttribute(new Float32Array(bytes.buffer,base+v.byteOffset,a.count*n),n))}
  const a=g.accessors[p.indices],v=g.bufferViews[a.bufferView]
  geo.setIndex(new T.BufferAttribute(new (a.componentType===5125?Uint32Array:Uint16Array)(bytes.buffer,base+v.byteOffset,a.count),1))
- group.add(new T.Mesh(geo,mats[p.material]))}
+ const part=new T.Mesh(geo,mats[p.material])
+ if(mesh.name==='B406 | Door'){
+  part.position.copy(labDoor.position).negate()
+  labDoor.add(part)
+ }else group.add(part)}
 const spots=SPOTLIST
 const $=id=>document.getElementById(id),sel=$('places'),joy=$('stick'),tip=$('tip')
 spots.forEach(([s],i)=>sel.add(new Option(s+'　⌄',i)))
@@ -290,7 +303,16 @@ function elevation(){
  const pad=deck===5 && u>3.8 && x>1.4 ? .10*ease((Math.max(x-3.45,Math.min(u-5.98,11.66-u))+.145)/.29):0
  return deck===5?3.5-h+pad:h
 }
+// In door-local coordinates the leaf extends along +Z. Use the same yaw
+// as the rendered model, including the small hinge offset from its centre.
+function hitsDoor(a,b){
+ const u=a-labDoor.position.x,v=b-labDoor.position.z
+ const c=Math.cos(labDoor.rotation.y),s=Math.sin(labDoor.rotation.y)
+ const along=u*s+v*c,across=u*c-v*s+.026
+ return Math.hypot(across,along-Math.max(0,Math.min(1.051,along)))<.22
+}
 function valid(a,b){
+ if(deck===4&&hitsDoor(a,b))return false
  if(stair(a,b)){
   if(a>4.99||b< -3.3||b> -1.08)return false
   if(a>=4.25)return true

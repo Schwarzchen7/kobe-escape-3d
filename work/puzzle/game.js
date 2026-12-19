@@ -59,8 +59,60 @@ plane(5,1.11,.624,-.678,1.38,22.586)
 plane(6,.70,.493,1.956,4.97,-9.981)
 const output=plane(8,.29,.3625,12.136,4.21,-6.895,-Math.PI/2)
 output.visible=false
-const lock=new T.Mesh(new T.BoxGeometry(.045,2.1,1.15),new T.MeshBasicMaterial({color:0x344357}))
-lock.position.set(1.412,1.05,1.55);group.add(lock)
+// 解錠と開閉は独立。閉じ直しても魔方陣の正解は保持する。
+labDoor.rotation.y=0
+const indicator=new T.Mesh(new T.BoxGeometry(.008,.016,.115),new T.MeshBasicMaterial({color:0xff5038}))
+indicator.position.set(1.526,1.452,1.907).sub(labDoor.position)
+labDoor.add(indicator)
+let swing=0,direction=0,blocked=false
+function inSwing(a,b){
+ // Clearance for the full inward arc including the player's radius.
+ const u=a-labDoor.position.x,v=b-labDoor.position.z
+ return u>-.25&&v>-.25&&Math.hypot(u,v)<1.31
+}
+function sweeping(a,b){return direction!==0&&inSwing(a,b)}
+function updateDoor(dt){
+ if(!direction)return
+ swing=Math.min(1,Math.max(0,swing+direction*dt/.78))
+ labDoor.rotation.y=ease(swing)*Math.PI/2
+ if(swing===0||swing===1){
+  direction=0
+  if(swing===1)$('warp').disabled=$('mapBtn').disabled=false
+ }
+}
+function atDoor(){
+ return deck===4&&Math.hypot(x-1.46,z-1.55)<=1.65
+}
+function doorLabel(){
+ if(!atDoor())return 'B406 の扉へ'
+ if(!state.free)return '扉の鍵を調べる'
+ if(direction)return direction>0?'開いています…':'閉じています…'
+ if(blocked)return '一歩下がってください'
+ return swing?'扉を閉める':'扉を開ける'
+}
+function useDoor(){
+ if(waking||ending||modal.open||plan.open||direction)return
+ if(!atDoor()){if(!state.free)move(0);return}
+ if(!state.free)return deadline?puzzle(0):alarm()
+ if(inSwing(x,z)){blocked=true;scan();return}
+ direction=swing?-1:1
+ scan()
+}
+// Distinguish a tap on the actual leaf from dragging to look around.
+const doorRay=new T.Raycaster()
+let touch=null
+can.addEventListener('pointerdown',e=>{touch=[e.pointerId,e.clientX,e.clientY]})
+can.addEventListener('pointermove',e=>{
+ if(touch&&Math.hypot(e.clientX-touch[1],e.clientY-touch[2])>7)touch=null
+})
+can.addEventListener('pointerup',e=>{
+ if(touch?.[0]!==e.pointerId||!atDoor())return
+ touch=null
+ doorRay.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam)
+ const first=doorRay.intersectObject(group,true)[0]
+ if(first?.object.parent===labDoor)useDoor()
+})
+addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&atDoor())useDoor()})
 const near=document.createElement('div');near.id='near';hud.append(near)
 const nav=document.querySelector('nav')
 nav.insertAdjacentHTML('afterbegin','<button id="phone">スマホ</button><button id="warp">移動</button>')
@@ -69,7 +121,7 @@ $('phone').onclick=()=>phone()
 $('warp').onclick=()=>travel()
 const points=[
  // 操作名、階、対象 x/z、範囲、立ち位置、視線の上下
- ['B406 の扉',4,1.42,1.55,1.65,2.22,1.56,-.12],
+ ['B406 の扉',4,1.46,1.55,1.65,2.22,2.50,-.31],
  ['掲示板',4,-.95,11.93,2.2,.48,11.93,0],
  ['移動式ボード',4,-.68,22.586,2.1,.83,22.586,-.1],
  ['教卓の後ろの白板',5,1.96,-9.981,1.72,2.85,-9.981,-.12],
@@ -91,22 +143,25 @@ function scan(){
  if(waking||ending||modal.open)return
  const ids=[]
  points.forEach(([,f,a,b,r],i)=>{
- if(f!==deck||i===0&&state.free||i!==0&&!state.free||Math.hypot(a-x,b-z)>r)return
+ if(f!==deck||i!==0&&!state.free||Math.hypot(a-x,b-z)>r)return
  if(f===5&&x<1.51||i===7&&x>1.14)return
  ids.push(i)
  })
  if(!state.free&&!ids.includes(0))ids.push(0)
- const key=ids.join(',')+'|'+solved.size+'|'+state.free
+ if(!atDoor()||!inSwing(x,z))blocked=false
+ const key=ids.join(',')+'|'+solved.size+'|'+state.free+'|'+doorLabel()
  if(lastScan===key)return
  lastScan=key
- near.innerHTML=ids.map(i=>btn(i,(solved.has(i)?'✓ ':'')+points[i][0]+'を調べる')).join('')
+ near.innerHTML=ids.map(i=>i===0?btn(0,doorLabel()):btn(i,(solved.has(i)?'✓ ':'')+points[i][0]+'を調べる')).join('')
+ if(ids.includes(0))near.querySelector('[data-do="0"]').disabled=!!direction||blocked
  tip.innerHTML=state.free?'退室コード　'+digits()+'<br>移動　WASD ／ 左スティック':'午前零時。帰らないと。<br>視点　画面をドラッグ'
+ if(atDoor())tip.innerHTML=(state.free?'B406　解錠済み':'B406　施錠中')+'<br>'+(blocked?'扉の前を空けてください':'扉をタップ ／ E キー')
 }
 near.onclick=e=>{
  const v=e.target.closest('[data-do]')?.dataset.do
  if(v===undefined)return
  const i=+v
- if(!i){if(Math.hypot(x-1.42,z-1.55)>1.65)move(0);return deadline?puzzle(0):alarm()}
+ if(!i)return useDoor()
  if(i<=3)return puzzle(i)
  if(i===4)return printer()
  if(i===5||i===6)return record(i)
@@ -145,9 +200,15 @@ function puzzle(n,fx=false){
  return
  }
  solved.add(n)
- if(!n){state.free=true;lock.visible=false;$('warp').disabled=$('mapBtn').disabled=false}
- const message=n===0?'カチッ。廊下の向こうに、明かりのついた掲示板が見える。':n===5?'選択肢①を別紙に記録しました。退室コードの四枠は変わりません。':total()===4?'避難支援 AI　四つの数字がそろいました。4階の階段前で、番号順に入力してください。':'スマホに保存しました。ほかの場所から先に調べても構いません。'
- page('SAVED　/　'+(n===5?'W-07':n?'0'+n:'B406'),n?'正解　'+(n===5?'46 → ①':answers[n]):'研究室の扉が開いた',note(message)+(n?'<div class="display">'+digits()+'</div>':'')+actions(btn('ok','探索に戻る','main'),n===5?btn('memo','別紙を読む'):btn('phone','スマホ')),id=>id==='memo'?memo(close):id==='phone'?phone():close())
+ if(!n){
+  state.free=true
+  indicator.material.color.setHex(0x54ffba)
+  // The player may have solved this from the phone or while standing in the swing arc.
+  move(0)
+  return
+ }
+ const message=n===5?'選択肢①を別紙に記録しました。退室コードの四枠は変わりません。':total()===4?'避難支援 AI　四つの数字がそろいました。4階の階段前で、番号順に入力してください。':'スマホに保存しました。ほかの場所から先に調べても構いません。'
+ page('SAVED　/　'+(n===5?'W-07':'0'+n),'正解　'+(n===5?'46 → ①':answers[n]),note(message)+'<div class="display">'+digits()+'</div>'+actions(btn('ok','探索に戻る','main'),n===5?btn('memo','別紙を読む'):btn('phone','スマホ')),id=>id==='memo'?memo(close):id==='phone'?phone():close())
  },close,!!n)
 }
 function hints(n,ret,mode=''){
@@ -245,5 +306,5 @@ setInterval(()=>{
  if($('clock'))$('clock').textContent=timer()
  if(remaining()===0)finish('BAD')
 },250)
-return Object.assign(state,{scan,validSquare,points,move,testStatus:()=>[ending,unsealed,total()]})
+return Object.assign(state,{scan,validSquare,points,move,updateDoor,sweeping,testStatus:()=>[ending,unsealed,total()]})
 

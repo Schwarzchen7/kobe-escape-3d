@@ -198,12 +198,32 @@ for x in [3.15,4.12,5.09,6.06]:
  b(x,1.765,4.19,.77,.35,.43,'ae855c')
 shelf(7.64,4.19)
 for x in [3.05,5.42,7.88]:lamp(x,2.22)
-# B406 open door inside lab
+# Closed leaf, independent of the room. The viewer rotates this whole mesh
+# around the room-side hinge and supplies its moving collision shape.
+zone='B406 | Door'
+for z,d in [(1.165,.28),(1.764,.624)]:
+ b(1.46,1.094,z,.05,2.154,d,'dcd8c9','trim')
+for y,h in [(.221,.408),(2.003,.336)]:
+ b(1.46,y,1.3785,.05,h,.147,'dcd8c9','trim')
+b(1.46,1.13,1.3785,.006,1.41,.147,'718793','glass')
+for s in [-1,1]:
+ face=1.46+s*.028
+ for z in [1.305,1.452]:
+  b(face,1.13,z,.014,1.448,.017,M,'brushed')
+ for y in [.425,1.835]:
+  b(face,y,1.3785,.014,.019,.147,M,'brushed')
+ b(face,.106,1.55,.009,.158,1.022,'9c9a94','brushed')
+ b(face,1.027,1.945,.021,.187,.069,'bcb9b1','brushed')
+ rod((face,1.042,1.945),(face+s*.068,1.042,1.945),.022,M,'brushed')
+ rod((face+s*.068,1.042,1.949),(face+s*.068,1.042,1.786),.016,'e3ded2','brushed')
+for y in [.22,1.09,1.96]:
+ rod((1.486,y-.056,1.025),(1.486,y+.056,1.025),.012,M,'brushed')
+# Room-side electronic lock and keypad
+b(1.503,1.362,1.907,.04,.27,.18,'303b44','trim')
+for i in range(3):
+ for j in range(3):
+  b(1.526,1.381-.049*i,1.956-.049*j,.01,.034,.034,'c8c8bf','trim')
 zone='B406'
-b(1.979,1.087,.975,1.035,2.174,.049,'dcd8c9','paint',1)
-b(1.995,1.29,1.002,.14,1.65,.019,'4f504b','glassdark')
-b(2.345,1.0,1.021,.076,.23,.053,'807f76','brushed')
-rod((2.35,1.04,1.085),(2.22,1.04,1.085),.016,M,'brushed')
 for x in [3.22,4.78,7.31]:
  for sign in [-1,1]:
   z=2.24+sign*.38

@@ -15,17 +15,48 @@ if(process.argv.includes('normal'))await p.setViewportSize({width:1060,height:72
 await p.goto(url);await p.waitForFunction(()=>!waking)
 console.log('ready',await p.evaluate(()=>[x,z,valid(x,z),valid(1.4,1.6)]))
 assert.equal(await p.evaluate(()=>{let n=0;function solve(a){if(a.length===9){if(game.validSquare(a))n++;return}for(let i=1;i<=9;i++)if(!a.includes(i))solve([...a,i])}solve([]);return n}),8)
+const waitDoor=async open=>p.waitForFunction(open=>labDoor.rotation.y===(open?Math.PI/2:0),open)
+const position=(a,b)=>p.evaluate(([a,b])=>{
+ if(!valid(a,b))throw Error('Invalid test point '+[a,b])
+ x=a;z=b;game.scan()
+},[a,b])
+const pass=()=>p.evaluate(()=>{
+ // Walk straight through the centre of the threshold from either side.
+ const sign=x>1.46?-1:1
+ for(let i=0;i<30;i++)stepTo(x+sign*.045,z)
+ return x
+})
+await near(0);await shot('door-locked')
+assert(await p.evaluate(()=>labDoor.rotation.y===0&&!valid(1.46,1.55)&&valid(2.1,1)))
 if(process.argv.includes('bad')){
  await near(0);await hit('start')
  await p.evaluate(()=>{let real=Date.now();Date.now=()=>real+602000})
  await p.waitForTimeout(600)
  assert.equal((await status())[0],'BAD')
- await hit('retry');await near(0);await input('294753618');assert.match(await text(),/扉が開いた/)
+ await hit('retry');await near(0);await input('294753618');assert.match(await p.locator('#near').innerText(),/扉を開ける/)
  console.log('PASS timeout and retry');return
 }
-await near(0);await hit('start');await shot('square');await hit('ok');assert.match(await text(),/空いて/)
+await p.touchscreen.tap(Math.round(p.viewportSize().width/2),Math.round(p.viewportSize().height/2))
+await hit('start');await shot('square');await hit('ok');assert.match(await text(),/空いて/)
+assert(!await p.evaluate(()=>valid(1.46,1.55)))
 await input('816357492')
-await hit('ok')
+await shot('door-ready')
+assert(await p.evaluate(()=>game.free&&labDoor.rotation.y===0&&!valid(1.46,1.55)))
+await near(0)
+await p.waitForFunction(()=>labDoor.rotation.y>.52&&labDoor.rotation.y<1.27&&!valid(1.46,1.55))
+await shot('door-moving')
+await waitDoor(true);await shot('door-open')
+assert(await p.evaluate(()=>valid(1.46,1.55)&&!valid(2.1,1)))
+await position(1.48,1.55);await near(0)
+assert(await p.locator('#near button').isDisabled())
+await position(2.1,1.55);assert(await pass()<1)
+await p.keyboard.press('e');await waitDoor(false)
+assert(await pass()<1.3)
+await position(.75,1.55);await near(0);await waitDoor(true)
+assert(await pass()>2)
+await position(2.18,2.38);await near(0);await waitDoor(false)
+await near(0);await waitDoor(true)
+console.log('PASS door lock, hinge, obstruction, two-way crossing, reopening')
 console.log('valid',await p.evaluate(()=>game.points.map((a,i)=>{game.move(i);return valid(x,z)})))
 await warp(7);await near(7);await input('5931');assert.match(await text(),/足りません/);await hit('back')
 for(let [q,d] of [[3,7],[1,3],[2,3],[4,1]]){
