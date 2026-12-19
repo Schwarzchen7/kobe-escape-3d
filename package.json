@@ -1,0 +1,8 @@
+{
+  "name": "kobe-escape-3d",
+  "private": true,
+  "scripts": {
+    "test": "cd work/puzzle && node check.cjs normal && node check.cjs && node check.cjs bad"
+  },
+  "devDependencies": { "playwright-core": "1.66.0" }
+}

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+Thumbs.db
+.env*
+/work/puzzle/*.jpg
+!/work/puzzle/p9.jpg
+/outputs/4F-5F-V6/*.svg
+/outputs/4F-5F-V6/Kobe-4F-5F.html
