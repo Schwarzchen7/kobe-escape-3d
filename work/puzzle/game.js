@@ -27,13 +27,10 @@ const picture=(n,cls='')=>'<button class="pic '+cls+'" data-do="zoom'+n+'" aria-
 const remaining=()=>Math.max(0,Math.ceil((deadline-Date.now())/1000))
 const timer=()=>deadline?[Math.floor(remaining()/60),remaining()%60].map(v=>String(v).padStart(2,'0')).join(':'):'00:00'
 let handler,back
-function page(label,title,body,fn,ret=close,wide=false){
+function page(label,title,body,fn,ret=close,wide=false,style=''){
  keys={};dx=dz=0;drag=thumb=null;$('nub').style.transform=''
  handler=fn;back=ret
- modal.className='game'+(wide?' wide':'')
- modal.innerHTML='<div class="bar"><div><small>'+label+'</small><b>'+title+'</b></div><span id="clock">'+timer()+'</span>'+(ret?btn('back','戻る'):'')+'</div><section>'+body+'</section>'
- if(!modal.open)modal.showModal()
- modal.scrollTop=0
+ renderPage(label,title,body,ret,wide,style)
 }
 function close(){modal.close();lastScan='';scan()}
 modal.addEventListener('cancel',e=>{e.preventDefault();back?.()})
@@ -42,9 +39,15 @@ modal.onclick=e=>{
  if(!id)return
  if(!ending&&deadline&&remaining()===0)return finish('BAD')
  if(id==='back')return back?.()
+ if(id==='home')return phone()
+ if(id==='dismiss')return close()
  if(id.startsWith('zoom')){
-   const saved=[modal.innerHTML,handler,back,modal.className,modal.scrollTop]
-   const restore=()=>{[modal.innerHTML,handler,back,modal.className,modal.scrollTop]=saved}
+   const saved=[modal.innerHTML,handler,back,modal.className,modal.scrollTop,modal.querySelector('section').scrollTop,modal.getAttribute('aria-label')]
+   const restore=()=>{
+     modal.className=saved[3];modal.innerHTML=saved[0];handler=saved[1];back=saved[2]
+     modal.scrollTop=saved[4];modal.querySelector('section').scrollTop=saved[5]
+     modal.setAttribute('aria-label',saved[6]);refreshVitals()
+   }
    page('DETAIL','ドラッグして拡大図を見る','<div class="zoom"><img alt="拡大図" src="'+pictures[id.slice(4)]+'"></div>',()=>{},restore,true);return
  }
  handler(id)
@@ -119,6 +122,7 @@ nav.insertAdjacentHTML('afterbegin','<button id="phone">スマホ</button><butto
 $('mapBtn').disabled=$('warp').disabled=true
 $('phone').onclick=()=>phone()
 $('warp').onclick=()=>travel()
+setupHud()
 const points=[
  // 操作名、階、対象 x/z、範囲、立ち位置、視線の上下
  ['B406 の扉',4,1.46,1.55,1.65,2.22,2.50,-.31],
@@ -137,7 +141,7 @@ function move(i){
 }
 function travel(){
  const link=i=>btn(''+i,points[i][0]+(solved.has(i)?'　✓':''))
- page('LOCATION　/　TEST','移動先を選ぶ',subtitle('配置確認用のショートカット。階段を歩いて移動することもできます。')+'<p>4F　研究棟</p>'+stack(link(1),link(2),link(7))+'<p>5F　B501</p>'+stack(link(3),link(5),link(4),link(6)),id=>move(+id))
+ page('研究棟　／　構内案内','移動先を選ぶ',subtitle('行きたい場所を選んでください。')+'<p>4F　研究棟</p>'+stack(link(1),link(2),link(7))+'<p>5F　B501</p>'+stack(link(3),link(5),link(4),link(6)),id=>move(+id))
 }
 function scan(){
  if(waking||ending||modal.open)return
@@ -154,8 +158,10 @@ function scan(){
  lastScan=key
  near.innerHTML=ids.map(i=>i===0?btn(0,doorLabel()):btn(i,(solved.has(i)?'✓ ':'')+points[i][0]+'を調べる')).join('')
  if(ids.includes(0))near.querySelector('[data-do="0"]').disabled=!!direction||blocked
- tip.innerHTML=state.free?'退室コード　'+digits()+'<br>移動　WASD ／ 左スティック':'午前零時。帰らないと。<br>視点　画面をドラッグ'
- if(atDoor())tip.innerHTML=(state.free?'B406　解錠済み':'B406　施錠中')+'<br>'+(blocked?'扉の前を空けてください':'扉をタップ ／ E キー')
+ const title=atDoor()?(state.free?'解錠済み':'施錠中'):state.free?'退室コード　'+digits():'午前零時。帰らないと。'
+ const gesture=atDoor()?(blocked?'扉の前を空けてください':'扉をタップ ／ E キー'):'視点　ドラッグ'
+ tip.innerHTML='<b>'+title+'</b><span>'+gesture+'</span>'
+ near.querySelectorAll('button').forEach(b=>b.insertAdjacentHTML('afterbegin',glyph('hand')))
 }
 near.onclick=e=>{
  const v=e.target.closest('[data-do]')?.dataset.do
@@ -168,7 +174,7 @@ near.onclick=e=>{
  code='';terminal()
 }
 function alarm(){
- page('B406　/　00:00','扉が開かない。','<p>スマホが震えた。画面いっぱいに、赤い通知が浮かぶ。</p>'+note('緊急警報　校舎の安全システムに異常が発生しました。10分後に校舎を封鎖します。')+'<article>避難支援 AI<br>王さん、まず扉のパネルを調べてください。ヒントが必要なら、スマホから聞いてください。</article>'+actions(btn('start','避難を開始　10:00','main')),()=>{deadline=Date.now()+600000;puzzle(0)},null)
+ page('緊急速報','校舎封鎖のお知らせ', skyline()+'<div class="face"><small>神戸大学　／　研究棟</small><time>00:00</time></div><div class="warning"><div class="alertMark">'+glyph('alert')+' 緊急警報</div><p>校舎の安全システムに異常が発生しました。<b>10分後</b>に校舎を封鎖します。</p><article>王さん、まず扉のパネルを調べてください。困ったらスマホで私に聞いてください。</article>'+rules()+actions(btn('start','避難を開始　10:00','main'))+'</div>',()=>{deadline=Date.now()+600000;refreshVitals();puzzle(0)},null,false,'phone alert')
 }
 function keypad(n=9){return '<div class="digits">'+Array.from({length:n},(_,i)=>btn('n'+(i+1)%10,(i+1)%10)).join('')+'</div>'}
 function validSquare(a){
@@ -178,12 +184,13 @@ function puzzle(n,fx=false){
  if(n===5&&!unsealed||n===4&&!printed||n>0&&!state.free)return
  seen.add(n)
  const done=solved.has(n)
+ let choice=null
  const left=n?picture(images[n],fx?'printed':'')+subtitle('画像をタップすると拡大できます。'+(n===4?'　印刷元　B 機の予約履歴 ／ 23:57':''))
  :'<p>1～9 を一度ずつ使い、縦・横・斜めの合計をすべて <b>15</b> にしてください。</p><div class="square">'+grid.map((v,i)=>btn('c'+i,v||'　',cell===i?'sel':'')).join('')+'</div>'
- let form=done?'<article>記録済み　'+answers[n]+'</article>':n===0?keypad()+actions(btn('erase','消す'),btn('reset','すべて消す'),btn('ok','答え合わせ','main')):n===3?'<p>答えを数字一桁で入力</p>'+keypad(10):'<p>正しい選択肢の番号を記録</p><div class="options">'+options[n].map((s,i)=>btn('n'+(i+1),'①②③④'[i]+'　'+s)).join('')+'</div>'
- const right=form+'<div class="feedback" role="status" id="err"></div>'+actions(btn('ai','スマホで聞く'),btn('exit','閉じる'))+(n===5?actions(btn('memo','同封のメモを読む')):'')
+ const choices=!n?'':n===3?keypad(10):'<div class="options">'+options[n].map((s,i)=>btn('n'+(i+1),'<em>0'+(i+1)+'</em>'+s)).join('')+'</div>'
+ const form=done?'<article>記録済み　'+answers[n]+'</article>':n===0?keypad()+actions(btn('erase','消す'),btn('reset','やり直す'),btn('ok','照合','main')):'<p class="instruction">'+(n===3?'数字を一つ選んでください':'答えを一つ選んでください')+'</p>'+choices+actions(btn('ok','回答する','main'))
+ const right=form+'<div class="feedback" role="status" id="err"></div>'+actions(btn('ai',glyph('message')+' ヒントを聞く','link'),n===5?btn('memo','同封のメモ','link'):'')
  page(n===0?'B406　/　LOCK':n===5?'W-07　/　本人用':'FILE　0'+n+'　/　'+(n<3?'4F':'5F'),n===0?'魔方陣パズル':names[n],'<div class="question"><div>'+left+'</div><div>'+right+'</div></div>',id=>{
- if(id==='exit')return close()
  if(id==='ai')return hints(n,()=>puzzle(n))
  if(id==='memo')return memo(()=>puzzle(5))
  if(done)return
@@ -193,34 +200,56 @@ function puzzle(n,fx=false){
  if(id[0]==='c')cell=+id.slice(1)
  if(id[0]==='n'){grid[cell]=+id.slice(1);for(let j=1;j<=9;j++){let k=(cell+j)%9;if(!grid[k]){cell=k;break}}}
  modal.querySelectorAll('.square button').forEach((el,i)=>{el.textContent=grid[i]||'　';el.classList.toggle('sel',i===cell)})
- $('err').textContent='';return
- }
- if(n===0?!validSquare(grid):+id.slice(1)!==answers[n]){
- $('err').textContent=n?'もう一度考えてみよう。':grid.includes(0)?'空いているマスがあります。':new Set(grid).size!==9?'同じ数字が重なっています。':'合計が 15 にならない列があります。'
+ $('err').textContent=''
+ modal.querySelector('[data-do="ok"]').disabled=false
  return
  }
+ if(n>0&&id.startsWith('n')){
+   choice=Number(id.slice(1))
+   modal.querySelectorAll('.options button,.digits button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.do===id)))
+   modal.querySelector('[data-do="ok"]').disabled=false
+   $('err').textContent=''
+   return
+ }
+ if(id!=='ok')return
+ if(n===0&&grid.includes(0)){$('err').textContent='空いているマスがあります。';return}
+ if(n!==0&&choice===null)return
+ if(n===0?!validSquare(grid):choice!==answers[n]){
+   modal.querySelector('[data-do="ok"]').disabled=true
+   if(n>0){
+     choice=null
+     modal.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'))
+   }
+   const reason=n?'もう一度考えてみよう。':new Set(grid).size!==9?'同じ数字が重なっています。':'合計が 15 にならない列があります。'
+   mistake(reason)
+   return
+ }
  solved.add(n)
+ const gain=adjustSAN(SAN.recovery)
  if(!n){
   state.free=true
   indicator.material.color.setHex(0x54ffba)
   // The player may have solved this from the phone or while standing in the swing arc.
   move(0)
+  if(gain)flashGain(gain)
   return
  }
  const message=n===5?'選択肢①を別紙に記録しました。退室コードの四枠は変わりません。':total()===4?'避難支援 AI　四つの数字がそろいました。4階の階段前で、番号順に入力してください。':'スマホに保存しました。ほかの場所から先に調べても構いません。'
- page('SAVED　/　'+(n===5?'W-07':'0'+n),'正解　'+(n===5?'46 → ①':answers[n]),note(message)+'<div class="display">'+digits()+'</div>'+actions(btn('ok','探索に戻る','main'),n===5?btn('memo','別紙を読む'):btn('phone','スマホ')),id=>id==='memo'?memo(close):id==='phone'?phone():close())
- },close,!!n)
+ page('SAVED　/　'+(n===5?'W-07':'0'+n),'正解　'+(n===5?'46 → ①':answers[n]),(gain?'<p class="recovered">SAN ＋'+gain+'　／　'+san+'</p>':'')+note(message)+'<div class="display">'+digits()+'</div>'+actions(btn('ok','探索に戻る','main'),n===5?btn('memo','別紙を読む'):btn('phone','スマホ')),id=>id==='memo'?memo(close):id==='phone'?phone():close())
+ },close,!!n,n?'sheet':'machine')
+ if(n&&!done)modal.querySelector('[data-do="ok"]').disabled=true
 }
 function hints(n,ret,mode=''){
  const l=levels[n],full=mode==='full',confirm=mode==='confirm'
  const stage=l===0?'ヒントを聞く':l===1?'もう一つ聞く':'答えを確認する'
- const hint=(l>0?'<article>'+help[n][0]+'</article>'+(n===1?picture(3):n===3?picture(7):''):'')+(l>1?'<article>'+help[n][1]+'</article>'+(n===1?picture(4):''):'')
- page('PHONE　/　避難支援 AI',names[n],hint+(full?note(help[n][2]):confirm?note('答えと解き方を表示しますか？　自動では入力されません。'):subtitle('必要な分だけ聞けます。利用回数は結末に影響しません。'))+actions(btn('return','問題に戻る'),full?'':btn('more',confirm?'答えを見る':stage,'main')),id=>{
+ const hint='<p class="mine">'+names[n]+'のヒントを教えて。</p>'+(l>0?'<article>'+help[n][0]+'</article>'+(n===1?picture(3):n===3?picture(7):''):'')+(l>1?'<p class="mine">もう一つ聞きたい。</p><article>'+help[n][1]+'</article>'+(n===1?picture(4):''):'')
+ page('PHONE　/　避難支援 AI',names[n],hint+(full?'<article>'+help[n][2]+'</article>':confirm?note('答えと解き方を表示しますか？　自動では入力されません。'):subtitle('必要な分だけ聞けます。ヒントで SAN は減りません。'))+actions(btn('return','問題に戻る'),full?'':btn('more',confirm?'答えを見る':stage,'main')),id=>{
  if(id==='return')return puzzle(n)
  if(l<2){levels[n]++;hints(n,ret)}
  else hints(n,ret,confirm?'full':'confirm')
- modal.scrollTop=modal.scrollHeight
- },ret)
+ },ret,false,'hints')
+ const screen=modal.querySelector('section')
+ screen.scrollTop=screen.scrollHeight
 }
 function printer(){
  if(printed)return puzzle(4)
@@ -247,9 +276,11 @@ function memo(ret){
  if(!unsealed)return
  page('W-07　/　手書きのメモ','「退室」と「終了」',note('選択問題は答えそのものではなく、選択肢の番号を使う。本人用の原稿を問5とする。<br><br>一桁目　問2 ＋ 問4 ＋ 問5<br>二桁目　問1 の二乗<br>三桁目　全五問の平均<br>四桁目　問3 − 問1 − 問2')+'<div class="display">'+digits()+'　/　'+slot(5)+'</div>'+subtitle('「終了」を選ぶなら、同じ扉でもう一度考えること。')+actions(btn('q','原稿を見る')),()=>puzzle(5),ret)
 }
+const chat=[]
 function phone(){
+
  const pending=[1,2,3,4].find(n=>!solved.has(n))
- let next=!state.free?'まず B406 の扉を調べましょう。':pending?['','4階の廊下で B404 を通り過ぎると、掲示板があります。','4階の B402 より先、廊下の奥の脚付きボードを調べてください。','4階のガラス扉の横から5階へ。B501 の教卓の後ろに白板があります。','B501 の教室後方、窓際にある A 機の印刷待ちを確認してください。'][pending]:'4階の階段前、ガラス扉で 3371 を入力すると退室できます。'
+ const next=!state.free?'まず B406 の扉を調べましょう。':$('warp').disabled?'ロックは解除されました。扉をタップして開けてください。':pending?['','4階の廊下で B404 を通り過ぎると、掲示板があります。','4階の B402 より先、廊下の奥の脚付きボードを調べてください。','4階のガラス扉の横から5階へ。B501 の教卓の後ろに白板があります。','B501 の教室後方、窓際にある A 機の印刷待ちを確認してください。'][pending]:'4階の階段前、ガラス扉で 3371 を入力すると退室できます。'
  const list=[...seen].filter(i=>i!==0||!state.free).map(i=>btn('p'+i,(i===0?'B406':i===5?'本人用':'0'+i)+'　'+names[i]+(solved.has(i)?'　✓':'　／ ヒント')))
  const qa=[
  ['どうすればいい？',next],
@@ -260,29 +291,48 @@ function phone(){
  ]
  if(printed||log)qa.push(['警報より前に印刷予約？','時刻は管理記録と一致します。予約者については、B501 の B 機に残る履歴を確認してください。'])
  if(total()===4)qa.push(['それで全部終わる？','退室の条件は満たしています。ほかの手続きについては、教卓の書類をご確認ください。'])
- page('PHONE　/　避難支援 AI','王さんのスマホ',(state.free?'<div class="display">'+digits()+'</div>':'')+actions(btn('guide','次の行き先'),btn('records','資料'+(slip||log?' ●':'')),btn('ask','質問'))+'<br>'+subtitle('調べた問題　／　ヒントと再回答')+stack(...list)+(list.length?'':subtitle('先に現場を調べてください。')),id=>{
- if(id==='records')return records(phone)
- if(id==='guide')return page('PHONE　/　案内','次の行き先','<article>'+next+'</article>',()=>{},phone)
- if(id==='ask'){
- function ask(j=-1){page('PHONE　/　質問','避難支援 AI',(j<0?'':subtitle(qa[j][0])+'<article>'+qa[j][1]+'</article>')+stack(...qa.map((q,k)=>btn(''+k,q[0]))),k=>ask(+k),phone)}
- return ask()
+ function notes(){
+  page('PHONE','謎のメモ',(state.free?subtitle('退室コード　／　'+total()+' 件記録')+'<div class="display">'+digits()+'</div>':'')+stack(...list)+(list.length?subtitle('項目をタップすると、ヒントや問題を確認できます。'):subtitle('先に現場を調べてください。'))+rules(),id=>{
+   const n=+id.slice(1)
+   if(seen.has(n))hints(n,notes)
+  },phone)
  }
- const n=+id.slice(1);if(seen.has(n))hints(n,phone)
- })
+ function ask(j=-1){
+   if(j>=0){
+     chat.push('<p class="mine">'+qa[j][0]+'</p><article>'+qa[j][1]+'</article>')
+     if(chat.length>12)chat.shift()
+   }
+   const thread='<div class="thread">'+(chat.join('')||'<article>王さん、何かお困りですか？</article>')+'</div>'
+   page('PHONE','避難支援 AI',thread+'<div class="replies">'+btn('notes','謎のヒントを聞く')+qa.map((q,k)=>btn(''+k,q[0])).join('')+'</div>',
+    k=>k==='notes'?notes():ask(+k),phone,false,'chat')
+   const threadBox=modal.querySelector('.thread')
+   threadBox.scrollTop=threadBox.scrollHeight
+ }
+ const app=(key,icon,label)=>btn(key,'<i>'+glyph(icon)+'</i>'+label)
+ const notification=btn('guide','<strong>'+glyph('message')+'避難支援 AI</strong><span>'+next+'</span>'+glyph('chevron'),'notification')
+ page('PHONE','王のスマホ',skyline()+'<div class="face"><small>神戸大学　／　研究棟</small><time id="wallTime">'+wallTime()+'</time></div>'+notification+'<div class="apps">'+app('ask','message','メッセージ')+app('notes','notes','謎のメモ')+app('records','file','資料'+(slip||log?' •':''))+'</div>',id=>{
+   if(id==='records')return records(phone)
+   if(id==='notes')return notes()
+   ask(id==='guide'?0:-1)
+ },close,false,'home')
 }
 function terminal(){
- page('4F　/　13　退室端末','暗証番号を入力',subtitle('退室用の記録　'+digits())+'<div class="display" id="inputcode">'+code.padEnd(4,'·')+'</div>'+keypad(10)+'<div class="feedback" id="err"></div>'+actions(btn('erase','消す'),btn('phone','スマホ'),btn('ok','入力','main')),id=>{
+ page('4F　/　13　退室端末','暗証番号を入力',subtitle('退室用の記録　'+digits())+'<div class="display" id="inputcode">'+code.padEnd(4,'·')+'</div>'+keypad(10)+'<div class="feedback" role="status" id="err"></div>'+actions(btn('erase','消す'),btn('phone','スマホ'),btn('ok','入力','main')),id=>{
  if(id==='phone')return phone()
  if(id==='erase')code=code.slice(0,-1)
  if(id[0]==='n'&&code.length<4)code+=id.slice(1)
  if(id==='ok'){
+ if(code.length<4){$('err').textContent='4桁の番号を入力してください。';return}
  if(total()===4&&code==='3371')return finish('NORMAL')
  if(total()===4&&solved.has(5)&&code==='5931')return finish('TRUE')
- $('err').textContent=total()<4?'退室に必要な記録が足りません。':'認証できません。入力を確認してください。'
  code=''
+ $('inputcode').textContent='····'
+ if(total()<4)$('err').textContent='退室に必要な記録が足りません。'
+ else mistake('認証できません。入力を確認してください。')
+ return
  }else $('err').textContent=''
  $('inputcode').textContent=code.padEnd(4,'·')
- })
+ },close,false,'machine')
 }
 function finish(type){
  if(ending)return
@@ -293,17 +343,16 @@ function finish(type){
  const [title,story]={
  NORMAL:['退室を確認しました。','扉の向こうに人影はない。警報は止み、スマホには最後の一行だけが残っていた。'+note('退室を確認しました。ご協力ありがとうございました。')+'王「……何に協力したんだ？」'],
  TRUE:['午前零時、もう一度。','まぶしい光。目を開けると、明るい B406 の同じ机だった。'+note('予備試行 01　／　シミュレーション終了<br>課題設計　王　　参加者　王')+'研究者「AI の答えは正しかったのに、なぜ、もう一つの答えを探したんですか？」<br><br>王「……第４章、書き直しか。」'],
- BAD:['00:00','照明が消える。暗闇の中で、スマホが一度だけ光った。'+note('実験を初期状態に戻します。')+'時計の針は、再び午前零時を指していた。']
+ BAD:san===0?['意識が遠のく。','音が消え、指先の感覚がなくなる。'+note('SAN　0　／　試行中断')+'王「……さっきも、ここにいたような……」']:['00:00','照明が消える。暗闇の中で、スマホが一度だけ光った。'+note('実験を初期状態に戻します。')+'時計の針は、再び午前零時を指していた。']
  }[type]
- page(type+' END',title,story+actions(btn('reset','最初から'),type==='BAD'?btn('retry','記録を残して再挑戦','main'):''),id=>{
+ page(type+' END',title,story+actions(btn('reset','最初から'),type==='BAD'&&san>0?btn('retry','記録を残して再挑戦','main'):''),id=>{
  if(id==='reset')return location.reload()
  ending='';can.style.visibility='';deadline=Date.now()+600000;close()
- },null)
+ },null,false,'ending')
 }
 setInterval(()=>{
  if(ending||!deadline)return
- $('counter').textContent=timer();$('counter').classList.toggle('urgent',remaining()<60)
- if($('clock'))$('clock').textContent=timer()
+ refreshVitals()
  if(remaining()===0)finish('BAD')
 },250)
 return Object.assign(state,{scan,validSquare,points,move,updateDoor,sweeping,testStatus:()=>[ending,unsealed,total()]})
