@@ -30,6 +30,9 @@ nav .ico{height:23px;width:23px;filter:drop-shadow(0 1px 3px #000)}
 #near button{color:#fff9ea;letter-spacing:.1em;font:600 15px var(--mincho);background:linear-gradient(90deg,#07080933,#090b0ee8 18% 82%,#07080933);padding:13px 42px;border:0;border-radius:0;position:relative;text-shadow:0 1px 4px black}
 #near button:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
 #near .ico{margin-right:12px;color:var(--gold)}
+#near button.prop-btn{font-size:13px;padding:10px 30px;color:#dbe8f5;background:linear-gradient(90deg,#09101a28,#0d1520db 18% 82%,#09101a28)}
+#near button.prop-btn:after{background:linear-gradient(90deg,transparent,#8cb4deaa,transparent)}
+#near button.prop-btn .ico{color:#9ec5ff;width:1.25em;height:1.25em;margin-right:9px}
 #tip{letter-spacing:.12em;font-size:12px;bottom:max(5%,env(safe-area-inset-bottom))}
 #tip b{font:600 15px var(--mincho)}
 #tip span{display:block;margin-top:5px;opacity:.85}
@@ -109,12 +112,15 @@ nav .ico{height:23px;width:23px;filter:drop-shadow(0 1px 3px #000)}
 .game.end-normal{background:linear-gradient(165deg,#0f1c2a,#121f28);--stock:#101c28;--accent:#8ee6d5;border-color:#8ee6d544}
 .game.end-true{background:linear-gradient(165deg,#241c14,#1a1714);--stock:#231b13;--accent:#f5d58e;border-color:#f5d58e66}
 .game.end-true .main{background:#f5d58e;color:#231a0f}
+.game.end-guard{background:linear-gradient(165deg,#111c29,#1d1912);--stock:#141b23;--accent:#f3d492;border-color:#f3d49266}
+.game.end-guard .main{background:#f3d492;color:#1d160b}
 .game.end-time{background:#0b0f16;--stock:#0b0f16;--accent:#e8ca92;border-color:#e8ca9244}
 .game.end-san{background:linear-gradient(165deg,#1d090d,#0e0507);--stock:#1c090c;--accent:#ff8a7a;border-color:#ff786755}
 .end-san .main{background:#ff9487;color:#1e0609}
 #endFx{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;transition:opacity 1s ease}
 #endFx.normal{opacity:1;background:radial-gradient(circle at 50% 35%,transparent 28%,#061321cc 100%)}
 #endFx.true{opacity:1;background:radial-gradient(circle at 60% 28%,#fff2c955 0%,#e9b97422 45%,transparent 78%)}
+#endFx.guard{opacity:1;background:radial-gradient(circle at 32% 46%,#ffe3a352 0%,#26364a38 48%,#060b14d8 88%)}
 #endFx.bad-time{opacity:1;background:#020408}
 #endFx.bad-san{opacity:1;background:radial-gradient(circle at center,#2c050a88 0%,#050102ee 82%)}
 @media(prefers-reduced-motion:no-preference){

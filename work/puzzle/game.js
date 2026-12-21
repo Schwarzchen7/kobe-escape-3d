@@ -13,8 +13,9 @@ const help=[
 const state={free:false,modal:document.createElement('dialog')}
 const modal=state.modal
 modal.className='game';document.body.append(modal)
-const solved=new Set(),seen=new Set(),levels=[0,0,0,0,0,0]
-let slip=false,log=false,unsealed=false,printed=false,deadline=0,ending='',lastScan='',code='',grid=Array(9).fill(0),cell=0
+const solved=new Set(),seen=new Set(),found=new Set(),levels=[0,0,0,0,0,0]
+let slip=false,log=false,unsealed=false,printed=false,washed=false,deadline=0,ending='',lastScan='',code='',grid=Array(9).fill(0),cell=0
+let stillStart=0,stillBroken=false,stillStage=0,stillNotice=''
 const total=()=>[1,2,3,4].filter(n=>solved.has(n)).length
 const slot=n=>solved.has(n)?answers[n]:'–'
 const digits=()=>[1,2,3,4].map(slot).join(' ')
@@ -144,6 +145,38 @@ function travel(){
  const link=i=>btn(''+i,points[i][0]+(solved.has(i)?'　✓':''))
  page('研究棟　／　構内案内','移動先を選ぶ',subtitle('行きたい場所を選んでください。')+'<p>4F　研究棟</p>'+stack(link(1),link(2),link(7))+'<p>5F　B501</p>'+stack(link(3),link(5),link(4),link(6)),id=>move(+id))
 }
+const props=[
+ // [name, deck, x, z, radius, needFree, side, tag, title, bodyHtml, onInspect]
+ ['王の机・PC画面',4,3.54,2.65,1.35,false,'','B406　／　デスク','書きかけの修士論文',note('修士論文_最終稿.docx<br>「第4章　分析結果と考察」── 右下の時計は 00:00。')+'<p>モニターの隅に、見慣れた黄色い付箋が貼られている。</p>'+note('「深夜の無理は禁物。0時を過ぎたら警備員さんの巡回がある。」')+'<p class="muted">……もう少しだけ、このまま座って待ってみるのも手かもしれない。</p>'],
+ ['壁の掲示メモ',4,3.68,.35,1.55,false,'','B406　／　掲示物','研究棟・夜間利用の案内',note('・22:00 以降、出口扉は自動施錠されます。<br>・警備員の定期巡回は「午前 0 時 10 分頃」です。')+'<p>下の欄には、ゼミ生が残したらしい殴り書きもある。「修論の〆切まであと少し、みんな頑張れ」</p>'],
+ ['スチールキャビネット',4,5.09,3.95,1.65,false,'','B406　／　書庫','過去の実験ノート',note('ファイル背表紙：2023–2025 修士論文控え<br>一番上の薄いバインダー：「予備試行（プロトタイプ）」')+'<p>自分の名前が書かれた新しい背表紙が一冊だけ挟まっている。……こんな実験、いつ登録したんだっけ？</p>'],
+ ['研究室の窓',4,8.70,2.30,1.85,false,'','B406　／　窓際','午前零時の神戸の夜景','<p>窓の向こうに、六甲の山裾と神戸市街の小さな灯りが静かに広がっている。</p>'+note('ガラスに映った部屋の中は、奇妙なほど整然としていた。')+'<p>外には風があるはずなのに、窓辺はまったく音がしない。</p>'],
+ ['消火栓・非常ベル',4,1.00,13.76,1.55,true,'','4F　／　廊下','赤く灯る非常ベル','<p>消火栓の表示灯が、赤い光を静かに放っている。</p>'+note('非常ベルは鳴っていない。ガラスカバーにも異常なし。')+'<p>……それなのに、スマホには「校舎封鎖」の警報が届いていた。</p>'],
+ ['分別ごみ箱',4,-.65,15.40,1.65,true,'','4F　／　廊下','丸められた下書き用紙','<p>空き缶と一緒に、くしゃくしゃに丸められた印刷用紙が落ちている。</p>'+note('「……実験番号 W-07 ……破棄済み……」')+'<p>文字のほとんどは黒く塗りつぶされているが、見覚えのある筆跡だ。</p>'],
+ ['B402 の扉',4,1.25,19.65,1.50,true,'','4F　／　教室','固く閉ざされた扉','<p>レバーを下げてみたが、びくともしない。</p>'+note('B402　／　施錠中')+'<p>中の電灯は消えていて、細いガラス窓の向こうは真っ暗だ。</p>'],
+ ['5F エレベーター',5,-2.20,-5.85,1.75,true,'out','5F　／　ロビー','停止中のエレベーター',note('表示ランプ：5<br>「23:30 以降は防犯のため運転を停止します」')+'<p>呼び出しボタンを押しても、かすかな唸り音すら返ってこない。階段から戻るしかなさそうだ。</p>'],
+ ['B501 の黒板',5,7.62,-4.83,2.00,true,'in','5F　／　B501','消し残された板書','<p>チョークの粉がうっすらと残る大きな黒板。</p>'+note('「観測者の認知とタイムリミットの錯覚」')+'<p>誰の講義だったのか、それとも実験のためのメモだったのか……。</p>'],
+ ['手洗い場',5,2.57,-5.07,1.65,true,'in','5F　／　B501','冷たい水道水',''],
+ ['AV ラック',5,2.08,-7.20,1.65,true,'in','5F　／　B501','稼働中の収録ユニット',note('B501　実験収録ユニット　／　待機中<br>緑色のステータスランプが静かに点滅している。')+'<p>誰もいない深夜の教室で、機材だけが誰かの合図を待っているようだ。</p>']
+]
+function inspectProp(idx){
+ const p=props[idx];if(!p)return
+ found.add(idx)
+ if(idx===6)sfx.door()
+ else if(idx===9)sfx.water()
+ else sfx.tap()
+ let body=p[9]
+ if(idx===9){
+  if(!washed){
+   washed=true
+   const gain=adjustSAN(SAN.recovery)
+   body=(gain?'<p class="recovered">SAN ＋'+gain+'　／　'+san+'</p>':'')+'<p>蛇口をひねると、氷のように冷たい水が流れ出た。顔を洗うと、少しだけ頭が冴える。</p>'+note(gain?'冷たい水で気持ちが落ち着いた。':'すでに落ち着いている。深呼吸して探索を続けよう。')
+  }else{
+   body='<p>さっき顔を洗ったばかりだ。水滴がステンレスの流しにぽたりと落ちた。</p>'
+  }
+ }
+ page(p[7],p[8],body+actions(btn('ok','閉じる','main')),()=>close())
+}
 function scan(){
  if(waking||ending||modal.open)return
  const ids=[]
@@ -153,20 +186,29 @@ function scan(){
  ids.push(i)
  })
  if(!state.free&&!ids.includes(0))ids.push(0)
+ const pIds=[]
+ props.forEach(([,f,a,b,r,needFree,side],i)=>{
+  if(f!==deck||needFree&&!state.free||Math.hypot(a-x,b-z)>r)return
+  if(side==='out'&&x>=1.51||side==='in'&&x<=1.51)return
+  if(!needFree&&atDoor())return
+  pIds.push(i)
+ })
  if(!atDoor()||!inSwing(x,z))blocked=false
- const key=ids.join(',')+'|'+solved.size+'|'+state.free+'|'+doorLabel()
+ const key=ids.join(',')+'|p:'+pIds.join(',')+'|f:'+found.size+'|'+solved.size+'|'+state.free+'|'+doorLabel()+'|'+stillNotice
  if(lastScan===key)return
  lastScan=key
- near.innerHTML=ids.map(i=>i===0?btn(0,doorLabel()):btn(i,(solved.has(i)?'✓ ':'')+points[i][0]+'を調べる')).join('')
+ near.innerHTML=ids.map(i=>i===0?btn(0,doorLabel()):btn(i,(solved.has(i)?'✓ ':'')+points[i][0]+'を調べる')).join('')+
+  pIds.map(i=>'<button class="prop-btn" data-do="item'+i+'">'+glyph('eye')+(found.has(i)?'✓ ':'')+props[i][0]+'を調べる</button>').join('')
  if(ids.includes(0))near.querySelector('[data-do="0"]').disabled=!!direction||blocked
- const title=atDoor()?(state.free?'解錠済み':'施錠中'):state.free?'退室コード　'+digits():'午前零時。帰らないと。'
+ const title=atDoor()?(state.free?'解錠済み':'施錠中'):stillNotice?stillNotice:state.free?'退室コード　'+digits():'午前零時。帰らないと。'
  const gesture=atDoor()?(blocked?'扉の前を空けてください':'扉をタップ ／ E キー'):'視点　ドラッグ'
  tip.innerHTML='<b>'+title+'</b><span>'+gesture+'</span>'
- near.querySelectorAll('button').forEach(b=>b.insertAdjacentHTML('afterbegin',glyph('hand')))
+ near.querySelectorAll('button:not(.prop-btn)').forEach(b=>b.insertAdjacentHTML('afterbegin',glyph('hand')))
 }
 near.onclick=e=>{
  const v=e.target.closest('[data-do]')?.dataset.do
  if(v===undefined)return
+ if(v.startsWith('item'))return inspectProp(+v.slice(4))
  const i=+v
  if(!i)return useDoor()
  if(i<=3)return puzzle(i)
@@ -341,13 +383,18 @@ function finish(type){
  if(ending)return
  ending=type
  if(plan.open)plan.close()
- const kind=type==='NORMAL'?'normal':type==='TRUE'?'true':san===0?'san':'time'
+ const kind=type==='NORMAL'?'normal':type==='TRUE'?'true':type==='GUARD'?'guard':san===0?'san':'time'
  if(kind==='normal'){
   deck=4;seat=0;walkStart=null;x=0;z=-2.1;yaw=0;pitch=.04
   setEndFx('normal')
  }else if(kind==='true'){
   dark=false;tone();jump(1);seat=1;yaw=-.49;pitch=-.12
   setEndFx('true')
+ }else if(kind==='guard'){
+  deck=4;seat=1;walkStart=null;x=2.74;z=3.58;yaw=.56;pitch=-.04
+  labDoor.rotation.y=Math.PI/2
+  indicator.material.color.setHex(0x54ffba)
+  setEndFx('guard')
  }else if(kind==='time'){
   can.style.visibility='hidden'
   setEndFx('bad-time')
@@ -356,15 +403,16 @@ function finish(type){
   setEndFx('bad-san')
  }
  sfx.ending(kind)
- const elapsedSec=deadline?Math.min(600,Math.max(0,600-remaining())):0
+ const elapsedSec=kind==='guard'?600:deadline?Math.min(600,Math.max(0,600-remaining())):0
  const elapsedText=[Math.floor(elapsedSec/60),elapsedSec%60].map(v=>String(v).padStart(2,'0')).join(':')
  const goal=unsealed||solved.has(5)?5:4
  const cleared=[1,2,3,4,5].filter(n=>solved.has(n)).length
- const stats='<div class="end-stats"><div><small>経過時間</small><b>'+elapsedText+'</b></div><div><small>最終 SAN</small><b>'+san+' / '+SAN.max+'</b></div><div><small>解いた謎</small><b>'+cleared+' / '+goal+'</b></div></div>'
- const replayHint=kind==='normal'&&!solved.has(5)?'<p class="end-hint">※ B501 の記録に、まだ見ぬもう一つの真実が残されているかもしれない。</p>':''
+ const stats='<div class="end-stats"><div><small>経過時間</small><b>'+elapsedText+'</b></div><div><small>最終 SAN</small><b>'+san+' / '+SAN.max+'</b></div><div><small>'+(kind==='guard'?'待機達成':'解いた謎')+'</small><b>'+(kind==='guard'?'0 / 4':cleared+' / '+goal)+'</b></div></div>'
+ const replayHint=kind==='normal'&&!solved.has(5)?'<p class="end-hint">※ B501 の記録に、まだ見ぬもう一つの真実が残されているかもしれない。</p>':kind==='guard'?'<p class="end-hint">※ 誰もいない深夜の研究室で、あえて動かずに待ったあなたへ。</p>':''
  const [label,title,story]={
  normal:['NORMAL END','退室を確認しました。','扉の向こうに人影はない。夜風が頬を撫で、警報は静かに止んだ。<br>スマホには最後の一行だけが残っていた。'+note('退室を確認しました。ご協力ありがとうございました。')+'<p>王「……何に協力したんだ？」</p>'+replayHint],
  true:['TRUE END','午前零時、もう一度。','まぶしい朝の光がブラインドの隙間から差し込む。<br>目を開けると、明るい B406 のいつもの机だった。'+note('予備試行 01　／　シミュレーション終了<br>課題設計　王　　参加者　王')+'<p>研究者「AI の答えは正しかったのに、なぜ、もう一つの答えを探したんですか？」</p><p>王「……第４章、書き直しか。」</p>'],
+ guard:['SECRET END　／　巡回','「まだ残ってたのか、王くん。」','コン、コン、コン──<br>静まり返った B406 の扉が開き、懐中電灯の温かい光が差し込んだ。'+note('午前 0 時 10 分　／　夜間定期巡回<br>「無理するなよ。今日はもう帰ろう。」')+'<p>警備員さんと一緒に廊下を抜けると、冷たい夜気が心地よかった。<br>……修論の続きは、また明日にしよう。</p>'+replayHint],
  time:['BAD END　／　TIME UP','00:00','照明が一斉に落ち、重いシャッターの音が廊下に響く。<br>暗闇の中で、スマホの画面だけが一度だけ光った。'+note('実験を初期状態に戻します。')+'<p>時計の針は、再び午前零時を指していた。</p>'],
  san:['BAD END　／　SAN 0','意識が遠のく。','遠ざかる足音。音が消え、指先の感覚がなくなっていく。<br>同じ廊下が、いつまでも目の前で繰り返されている。'+note('SAN　0　／　試行中断')+'<p>王「……さっきも、ここにいたような……」</p>']
  }[kind]
@@ -374,9 +422,22 @@ function finish(type){
  },null,false,'ending end-'+kind)
 }
 setInterval(()=>{
- if(ending||!deadline)return
+ if(ending||waking)return
+ if(!stillBroken){
+  const moved=seat<1||Math.hypot(x-2.74,z-3.58)>.08||deadline>0||state.free||modal.open||plan.open
+  if(moved){stillBroken=true;stillNotice=''}
+  else{
+   if(!stillStart)stillStart=Date.now()
+   const waited=(Date.now()-stillStart)/1000
+   if(waited>=180&&stillStage<1){stillStage=1;sfx.footsteps(.35);stillNotice='廊下の奥から、かすかな足音が聞こえた気がする……';lastScan='';scan()}
+   if(waited>=420&&stillStage<2){stillStage=2;sfx.footsteps(.6);stillNotice='誰かが 4 階の廊下を見回っているようだ……';lastScan='';scan()}
+   if(waited>=595&&stillStage<3){stillStage=3;sfx.knock();stillNotice='コン、コン、コン── B406 の扉がノックされた！';lastScan='';scan()}
+   if(waited>=600)return finish('GUARD')
+  }
+ }
+ if(!deadline)return
  refreshVitals()
  if(remaining()===0)finish('BAD')
 },250)
-return Object.assign(state,{scan,validSquare,points,move,updateDoor,sweeping,testStatus:()=>[ending,unsealed,total()]})
+return Object.assign(state,{scan,validSquare,points,move,updateDoor,sweeping,testStatus:()=>[ending,unsealed,total()],stillWaited:()=>stillStart&&!stillBroken?(Date.now()-stillStart)/1000:0})
 
