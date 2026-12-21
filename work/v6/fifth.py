@@ -116,7 +116,7 @@ for y in [.994,1.55,2.592]:b(4.29,y,-3.834,1.196,.061,.118,zinc,'brushed')
 b(4.29,.941,-3.787,1.264,.054,.24,A,'trim')
 for v in [-3.461,-1.915]:b(5.305,1.135,v,.203,2.27,.145,'b8aa85','brushed',True)
 b(5.304,2.254,-2.686,.204,.143,1.68,'c3b89d','brushed')
-for s in [-1,1]:b(5.35,1.094,-2.685+s*.795,.075,2.188,.46,'e4b554','trim')
+# Dynamic sliding golden elevator doors are spawned by game.js at z=-6.20
 b(5.317,.012,-2.688,.27,.026,1.413,zinc,'brushed')
 # Walkable elevator cab behind 5F | 27 Lift doorway
 zone='5F | EV'

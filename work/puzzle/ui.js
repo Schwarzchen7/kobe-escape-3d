@@ -18,7 +18,9 @@ const icons={
  signal:'M3 18v-3m5 3v-7m5 7V7m5 11V3',
  soundOn:'M11 5 6 9H2v6h4l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13',
  soundOff:'M11 5 6 9H2v6h4l5 4V5Zm5.5 4.5 5 5m0-5-5 5',
- eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'
+ eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+ jump:'M12 19V6m0 0-5 5m5-5 5 5M5 20h14',
+ dart:'M19 5 5 19m14-14h-6m6 0v6M8 16l-3 3m0-3 3 3'
 }
 function glyph(key){
  return '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[key]+'"/></svg>'
@@ -127,6 +129,22 @@ const sfx=(()=>{
   knock(){
    for(let i=0;i<3;i++)thud(165,.09,.14,i*.24)
   },
+  jump(){tone(190,.12,'sine',.05,0,340)},
+  land(){thud(110,.09,.07,0)},
+  whoosh(){tone(680,.14,'triangle',.045,0,180)},
+  dartHit(){thud(260,.06,.11,0);tone(920,.035,'triangle',.04,0,420)},
+  evDoor(){tone(140,.42,'sine',.035,0,115);tone(880,.28,'sine',.03,.36)},
+  kick(){thud(125,.16,.13,0)},
+  drink(){
+   const c=ready();if(!c)return
+   const len=Math.floor(c.sampleRate*.28),buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0)
+   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)*.45
+   const src=c.createBufferSource();src.buffer=buf
+   const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=2600
+   const g=c.createGain();g.gain.value=.09
+   src.connect(hp);hp.connect(g);g.connect(master);src.start()
+   tone(440,.14,'sine',.04,.2,560)
+  },
   ending(kind){
    updateHum()
    if(kind==='normal'){
@@ -199,8 +217,19 @@ function setupHud(){
  }
  // tone() also rewrites the label when the opening scene starts.
  new MutationObserver(()=>{if(!lamp.querySelector('svg'))drawBulb()}).observe(lamp,{childList:true})
+ window.onPlayerJump=()=>sfx.jump()
+ window.onPlayerLand=()=>sfx.land()
+ hud.insertAdjacentHTML('beforeend','<div id="toast" role="status" aria-live="polite"></div><div id="actPad"><button id="throwBtn" type="button" hidden aria-label="ダーツを投げる (F)">'+glyph('dart')+'<span>投げる</span></button><button id="jumpBtn" type="button" aria-label="ジャンプ (Space)" title="ジャンプ (Space)">'+glyph('jump')+'<span>跳</span></button></div>')
+ $('jumpBtn').onclick=()=>doJump()
  plan.querySelector('.tabs').insertAdjacentHTML('beforeend','<span id="mapTime">00:00</span>'+sanLabel())
  $('closeMap').setAttribute('aria-label','地図を閉じる')
+}
+let toastTimer=0
+function showToast(msg){
+ const el=$('toast');if(!el)return
+ el.textContent=msg;el.classList.add('show')
+ clearTimeout(toastTimer)
+ toastTimer=setTimeout(()=>el.classList.remove('show'),2600)
 }
 function renderPage(label,title,body,ret,wide,style){
  const mobile=style.includes('phone')||label.startsWith('PHONE')

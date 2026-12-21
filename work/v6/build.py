@@ -239,9 +239,7 @@ area(4.6,8.4,6.4,4.4,'d2c8b4','linoleum')
 wall(4.6,6.2,6.4,.12)
 wall(4.6,10.6,6.4,.12)
 wall(7.8,8.4,.12,4.4)
-# Inward-opened door leaf against north jamb with small red sticker
-b(1.98,1.09,7.45,.98,2.15,.05,'dcd8c9','trim')
-b(1.98,1.56,7.418,.13,.13,.01,'b83227','trim')
+# Dynamic hinged B404 door leaf is spawned by game.js at (1.486, 0, 7.52)
 # East night window with green blinds
 b(7.71,1.64,8.4,.08,1.71,3.4,'000000','night')
 for z in [6.7,7.55,8.4,9.25,10.1]:b(7.64,1.64,z,.08,1.72,.045,M)
@@ -274,10 +272,7 @@ b(2.14,.74,9.825,.03,.18,.03,M,'brushed')
 rod((2.45,1.65,10.50),(2.45,1.65,10.45),.22,'1c1f22','trim')
 rod((2.45,1.65,10.445),(2.45,1.65,10.435),.14,'e5e0d4','trim')
 rod((2.45,1.65,10.432),(2.45,1.65,10.422),.045,'c93028','trim')
-# Soccer ball resting near east window
-b(6.85,.13,8.45,.24,.24,.24,'f3f1ec','vinyl')
-b(6.85,.25,8.45,.11,.02,.11,'d48832','trim')
-b(6.97,.13,8.45,.02,.11,.11,'2a3038','trim')
+# Dynamic spherical kickable soccer ball is spawned by game.js at (6.85, 0.125, 8.45)
 # Stair assembly. Positive x points into the two adjacent flights.
 iron='504541';steel='a4a19a';rust='80665b';coal='36302e'
 def stairs(x,z,main):

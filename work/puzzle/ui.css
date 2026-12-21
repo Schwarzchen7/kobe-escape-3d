@@ -38,6 +38,22 @@ nav .ico{height:23px;width:23px;filter:drop-shadow(0 1px 3px #000)}
 #tip span{display:block;margin-top:5px;opacity:.85}
 #tip.warn{background:linear-gradient(90deg,transparent,#1e1406d9 18% 100%);padding:8px 14px 8px 26px;border-right:2px solid var(--accent-amber,#e8ca92);border-radius:4px}
 #tip.warn b{color:#ffe09e}
+#actPad{position:fixed;right:max(5%,env(safe-area-inset-right));bottom:max(14%,96px);display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none;z-index:2}
+#jumpBtn,#throwBtn{pointer-events:auto;display:grid;place-items:center;gap:2px;color:#fffaf1;background:#0c1624c9;border:1px solid #ffffff52;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 6px 18px #0006;cursor:pointer;transition:transform .12s ease,border-color .2s ease,background-color .2s ease}
+#jumpBtn{width:54px;height:54px;border-radius:50%;padding:0;font:600 10px system-ui}
+#jumpBtn .ico{width:20px;height:20px;color:var(--gold)}
+#throwBtn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font:600 13px system-ui;border-color:#e8ca92aa;background:linear-gradient(135deg,#2a2112e6,#18140ce6);color:#ffeaad;white-space:nowrap}
+#throwBtn[hidden]{display:none}
+#throwBtn .ico{width:17px;height:17px;color:#ffdc9c}
+#jumpBtn:active,#throwBtn:active{transform:scale(.93)}
+#toast{position:fixed;top:max(78px,calc(env(safe-area-inset-top) + 66px));left:50%;transform:translateX(-50%) translateY(-8px);padding:8px 18px;border-radius:999px;background:#0c1421e8;border:1px solid #e8ca9288;color:#fff6e2;font:600 13px system-ui;letter-spacing:.06em;box-shadow:0 10px 28px #0008;pointer-events:none;z-index:5;opacity:0;transition:opacity .25s ease,transform .25s ease;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:560px){
+ #actPad{bottom:max(14%,94px);right:14px}
+ #jumpBtn{width:50px;height:50px}
+ #throwBtn{padding:8px 12px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#toast,#jumpBtn,#throwBtn{transition-duration:.08s}}
 #cross{transform:translate(-50%,-50%);height:4px;width:4px}
 #stick{background:#090c1129;outline:1px dashed #fff3;outline-offset:-9px}
 #nub{width:34%;height:34%;border:1px solid #fffd;background:#fffa}
