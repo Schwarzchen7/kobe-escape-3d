@@ -190,7 +190,8 @@ const mats=g.materials.map(m=>{
     vec3 src=vec3(3.10,2.58,2.26);
     float onLamp=1.;
     bool lab=wp.x>1.398 && wp.z>.05 && wp.z<4.56;
-    bool hall=!lab && wp.z>0. && wp.z<25.70;
+    bool lab404=wp.x>1.398 && wp.z>6.1 && wp.z<10.65;
+    bool hall=!lab && !lab404 && wp.z>0. && wp.z<25.70;
      bool flights=wp.z<-.81&&wp.z> -3.657&&wp.x>1.413;
      if(flights){
       src=vec3(.22,5.98,-3.52);
@@ -220,8 +221,19 @@ const mats=g.materials.map(m=>{
        lightColor+=falloff(n,src,vec3(.69,.81,1.),1.45,6.4,1.55);
        lightColor+=falloff(n,vec3(-2.41,6.,-4.97),vec3(1.,.826,.55),1.33,4.15,1.57);
        lightColor+=falloff(n,vec3(1.04,5.11,-8.322),vec3(1.,.038,.013),.081,1.26,1.56);
+       if(u>5.35 && v<-1.5){
+        src=vec3(-2.68,5.98,-7.23);
+        lightColor+=vec3(.09,.10,.12)+falloff(n,src,vec3(.96,.88,.72),1.75,4.2,1.5);
+        lightColor+=falloff(n,vec3(-1.88,4.68,-6.41),vec3(1.,.75,.38),.45,1.8,1.5);
+       }
        onLamp=abs(u-cu)<.705||v< -1.21?1.:0.;
       }
+     }else if(lab404){
+      src=vec3(4.5,2.56,8.4);
+      lightColor+=falloff(n,src,vec3(.74,.83,1.),2.6,8.5,1.45)*.38;
+      lightColor+=falloff(n,vec3(7.65,1.72,8.4),vec3(.24,.46,.88),1.45,8.5,1.25)*.58;
+      lightColor+=falloff(n,vec3(4.9,1.2,9.25),vec3(.88,.76,.58),.55,3.8,1.6)*.28;
+      onLamp=1.-smoothstep(4.2,6.2,wp.x);
      }else if(lab){
 
      lightColor+=falloff(n,src,vec3(.697,.807,1.),2.45,9.5,1.45)*.34;
@@ -252,7 +264,7 @@ const mats=g.materials.map(m=>{
     float glint=strip(r,src-wp,vec2(.5,.085),blur);
     vec3 lit=basecol*lightColor*micro+(env*.136+glint*1.08)*spec*vec3(.54,.72,1.);
     vec3 nightColor=film(lit*1.18);
-    if(!flights&&wp.y<3.37&&!lab&&!hall && wp.z<0.&&wp.x>1.2&&lamp==0.){
+    if(!flights&&wp.y<3.37&&!lab&&!lab404&&!hall && wp.z<0.&&wp.x>1.2&&lamp==0.){
      nightColor+=smoothstep(1.2,1.6,wp.x)*vec3(.038,.054,.096)*sqrt(max(basecol,vec3(0.)))+.24*spec*env*vec3(.34,.48,.72);
     }
     if(lamp>.5)nightColor=mix(vec3(.048,.065,.104),vec3(.685,.806,1.),onLamp);

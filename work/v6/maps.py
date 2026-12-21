@@ -8,6 +8,8 @@ svg="""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 745" width="560"
 <path d="M2.74 -1.15V0M2.74 .94V1.4H4.37M5.63 1.4H12.79M14.05 1.4H14.5M5.4 -3.95H7.53V-1.15H5.4M0 1.4V6.26H2.74V1.4H1.33V4.05" fill="none"/>
 <path d="M0 1.4H1.33" stroke="#e2ebe7" stroke-width=".11"/>
 <path d="M5.4 -3.47V-1.91" stroke="#d99e42" stroke-width=".15"/>
+<path d="M5.4 -3.62H7.36V-1.75H5.4" fill="#d5dfdc"/>
+<path d="M5.4 -3.22V-2.15" stroke="#1ca890" stroke-width=".13"/>
 <path d="M14.5 -1.1V1.34" stroke="#e2ebe7" stroke-width=".13"/>
 <path d="M4.37 1.4H5.63M12.79 1.4H14.05M2.74 0V.94" stroke="#1ca890" stroke-width=".12"/>
 </g>"""

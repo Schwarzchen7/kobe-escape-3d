@@ -143,7 +143,11 @@ function move(i){
 }
 function travel(){
  const link=i=>btn(''+i,points[i][0]+(solved.has(i)?'　✓':''))
- page('研究棟　／　構内案内','移動先を選ぶ',subtitle('行きたい場所を選んでください。')+'<p>4F　研究棟</p>'+stack(link(1),link(2),link(7))+'<p>5F　B501</p>'+stack(link(3),link(5),link(4),link(6)),id=>move(+id))
+ page('研究棟　／　構内案内','移動先を選ぶ',subtitle('行きたい場所を選んでください。')+'<p>4F　研究棟</p>'+stack(btn('room_b404','B404 隣の研究室'),link(1),link(2),link(7))+'<p>5F　B501 ／ EV</p>'+stack(btn('room_ev','5F エレベーター内'),link(3),link(5),link(4),link(6)),id=>{
+  if(id==='room_b404'){jump(0);x=2.35;z=8.15;yaw=-1.55;pitch=-.08;close();return}
+  if(id==='room_ev'){jump(8);x=-2.68;z=-6.55;yaw=0;pitch=-.06;close();return}
+  move(+id)
+ })
 }
 const props=[
  // [name, deck, x, z, radius, needFree, side, tag, title, bodyHtml, onInspect]
@@ -157,8 +161,21 @@ const props=[
  ['5F エレベーター',5,-2.20,-5.85,1.75,true,'out','5F　／　ロビー','停止中のエレベーター',note('表示ランプ：5<br>「23:30 以降は防犯のため運転を停止します」')+'<p>呼び出しボタンを押しても、かすかな唸り音すら返ってこない。階段から戻るしかなさそうだ。</p>'],
  ['B501 の黒板',5,7.62,-4.83,2.00,true,'in','5F　／　B501','消し残された板書','<p>チョークの粉がうっすらと残る大きな黒板。</p>'+note('「観測者の認知とタイムリミットの錯覚」')+'<p>誰の講義だったのか、それとも実験のためのメモだったのか……。</p>'],
  ['手洗い場',5,2.57,-5.07,1.65,true,'in','5F　／　B501','冷たい水道水',''],
- ['AV ラック',5,2.08,-7.20,1.65,true,'in','5F　／　B501','稼働中の収録ユニット',note('B501　実験収録ユニット　／　待機中<br>緑色のステータスランプが静かに点滅している。')+'<p>誰もいない深夜の教室で、機材だけが誰かの合図を待っているようだ。</p>']
+ ['AV ラック',5,2.08,-7.20,1.65,true,'in','5F　／　B501','稼働中の収録ユニット',note('B501　実験収録ユニット　／　待機中<br>緑色のステータスランプが静かに点滅している。')+'<p>誰もいない深夜の教室で、機材だけが誰かの合図を待っているようだ。</p>'],
+ ['茶色のソファ（B404）',4,4.90,9.25,1.55,true,'','B404　／　仮眠スペース','残されたメモと毛布','<p>くたびれた茶色の革ソファに、薄いブランケットが丸められている。</p>'+note('「仮眠用ソファ。0時を過ぎる前に必ず帰ること。」')+'<p>クッションの隙間には、読みかけの論文が挟まったままだった。</p>'],
+ ['小型冷蔵庫・ダーツ（B404）',4,2.30,10.10,1.55,true,'','B404　／　休憩コーナー','冷えた缶コーヒーとダーツ','<p>白い小型冷蔵庫が小さく唸っている。隣の壁にはダーツボードが掛かっていた。</p>'+note('3 本ともトリプル 20 の近くに刺さっている。')+'<p>研究室の誰かが、息抜きに投げていたらしい。</p>'],
+ ['ホワイトボード（B404）',4,3.90,6.60,1.65,true,'','B404　／　北側の壁','隣の研究室の伝言','<p>ゼミの予定に紛れて、赤いマーカーで小さく書き添えられている。</p>'+note('「最近、深夜に 4 階の扉が勝手に施錠されるらしい。」')+'<p>……単なる噂じゃなかったのか。</p>'],
+ ['エレベーター操作盤',5,-1.95,-6.55,1.35,true,'out','5F　／　EV 内部','応答しない操作盤',note('表示：5<br>1〜4 階のボタンを押しても、一瞬だけ点滅して消えてしまう。')+'<p>非常呼出ボタンを押したが、スピーカーからは「……ザー……」という砂嵐しか返ってこない。</p>'],
+ ['エレベーターの鏡',5,-2.69,-7.85,1.45,true,'out','5F　／　EV 内部','午前零時の鏡','<p>くすんだステンレスの枠越しに、疲れ切った自分の顔が映っている。</p>'+note('「定期点検済　／　非常時は階段を使用してください」')+'<p>後ろの扉は開いたままなのに、階下の階は深い暗闇に沈んでいるようだ。</p>']
 ]
+function barrierNotice(){
+ if(deck===4&&x>.7&&z>-2.45&&z<-.7)return ['3 階へ下りる階段は封鎖されている','奥の上り階段から 5 階へ進める']
+ if(deck===4&&z>24.6)return ['下り階段には柵があり、3 階へは降りられない','廊下へ引き返そう']
+ if(deck===5&&x>.7&&z<-2.30&&z>-3.85)return ['6 階へ上る階段は閉鎖されている','手前の階段から 4 階へ降りられる']
+ if(deck===5&&z<-13.6&&x<1.51)return ['この先の廊下は施錠されており進めない','B501 または階段へ戻ろう']
+ if(deck===4&&state.free&&z<-1.1&&x<1.1&&total()<4)return ['暗証番号がそろうまで外へは出られない','階段前のガラス扉を調べる']
+ return null
+}
 function inspectProp(idx){
  const p=props[idx];if(!p)return
  found.add(idx)
@@ -194,14 +211,16 @@ function scan(){
   pIds.push(i)
  })
  if(!atDoor()||!inSwing(x,z))blocked=false
- const key=ids.join(',')+'|p:'+pIds.join(',')+'|f:'+found.size+'|'+solved.size+'|'+state.free+'|'+doorLabel()+'|'+stillNotice
+ const barrier=barrierNotice()
+ const key=ids.join(',')+'|p:'+pIds.join(',')+'|f:'+found.size+'|'+solved.size+'|'+state.free+'|'+doorLabel()+'|'+stillNotice+'|b:'+(barrier?barrier[0]:'')
  if(lastScan===key)return
  lastScan=key
  near.innerHTML=ids.map(i=>i===0?btn(0,doorLabel()):btn(i,(solved.has(i)?'✓ ':'')+points[i][0]+'を調べる')).join('')+
   pIds.map(i=>'<button class="prop-btn" data-do="item'+i+'">'+glyph('eye')+(found.has(i)?'✓ ':'')+props[i][0]+'を調べる</button>').join('')
  if(ids.includes(0))near.querySelector('[data-do="0"]').disabled=!!direction||blocked
- const title=atDoor()?(state.free?'解錠済み':'施錠中'):stillNotice?stillNotice:state.free?'退室コード　'+digits():'午前零時。帰らないと。'
- const gesture=atDoor()?(blocked?'扉の前を空けてください':'扉をタップ ／ E キー'):'視点　ドラッグ'
+ const title=atDoor()?(state.free?'解錠済み':'施錠中'):barrier?barrier[0]:stillNotice?stillNotice:state.free?'退室コード　'+digits():'午前零時。帰らないと。'
+ const gesture=atDoor()?(blocked?'扉の前を空けてください':'扉をタップ ／ E キー'):barrier?barrier[1]:'視点　ドラッグ'
+ tip.classList.toggle('warn',!!barrier&&!atDoor())
  tip.innerHTML='<b>'+title+'</b><span>'+gesture+'</span>'
  near.querySelectorAll('button:not(.prop-btn)').forEach(b=>b.insertAdjacentHTML('afterbegin',glyph('hand')))
 }

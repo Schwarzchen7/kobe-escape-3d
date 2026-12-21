@@ -36,6 +36,8 @@ nav .ico{height:23px;width:23px;filter:drop-shadow(0 1px 3px #000)}
 #tip{letter-spacing:.12em;font-size:12px;bottom:max(5%,env(safe-area-inset-bottom))}
 #tip b{font:600 15px var(--mincho)}
 #tip span{display:block;margin-top:5px;opacity:.85}
+#tip.warn{background:linear-gradient(90deg,transparent,#1e1406d9 18% 100%);padding:8px 14px 8px 26px;border-right:2px solid var(--accent-amber,#e8ca92);border-radius:4px}
+#tip.warn b{color:#ffe09e}
 #cross{transform:translate(-50%,-50%);height:4px;width:4px}
 #stick{background:#090c1129;outline:1px dashed #fff3;outline-offset:-9px}
 #nub{width:34%;height:34%;border:1px solid #fffd;background:#fffa}
