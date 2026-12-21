@@ -12,6 +12,8 @@ svg="""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 812" width="560"
 <path d="M204 53H259V130H430V224H259V678H289V736H206V340H201V130H198Z"/>
 <path d="M201 130H213M234 130H259V150M259 174V224" fill="none"/>
 <path d="M259 55H340V112H259M289 679H370V735H289" fill="#d5dfdc"/>
+<path d="M259 262H395V356H259" fill="#e2ebe7"/>
+<path d="M259 290V314" stroke="#1ca890" stroke-width="3.2"/>
 </g>"""
 def label(x,y,s,sz=15):
  global svg

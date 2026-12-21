@@ -70,12 +70,12 @@ def bar(p,q,h,d,c,t='iron'):
 zone='4F | Main'
 area(0,12.86,2.8,25.72,'c5b59c','vinyl')
 doors=[1.55,5.5,8.08,16.49,19.65,24.55]
-side(1.4,0,25.72,doors[1:],[1.55])
+side(1.4,0,25.72,[5.5,16.49,19.65,24.55],[1.55,8.08])
 for i,z in enumerate(doors):
  name='B'+str(406-i)
  b(1.145,2.19,z-.56,.365,.141,.035,'ffffff',name)
  b(1.322,2.19,z-.56,.034,.165,.056,'737278','brushed')
- if z!=1.55:
+ if z not in (1.55,8.08):
   b(1.364,1.09,z,.127,2.17,1.084,'e9e0d1','trim')
   b(1.291,1.25,z-.105,.032,1.62,.142,'8a8073','trim')
   b(1.271,1.25,z-.105,.012,1.57,.109,'373736','glassdark')
@@ -233,6 +233,46 @@ for x in [3.22,4.78,7.31]:
   b(x,.702,z+sign*.377,1.53,.019,.005,'807b74','trim')
 for i in range(5):
  b(2.84+i*.42,1.55,.168,.31,.43,.01,['f3efe2','ceccbf','e2dab2'][i%3],'paper')
+# Walkable adjacent lab B404 (modeled from real photo IMG_011)
+zone='B404'
+area(4.6,8.4,6.4,4.4,'d2c8b4','linoleum')
+wall(4.6,6.2,6.4,.12)
+wall(4.6,10.6,6.4,.12)
+wall(7.8,8.4,.12,4.4)
+# Dynamic hinged B404 door leaf is spawned by game.js at (1.486, 0, 7.52)
+# East night window with green blinds
+b(7.71,1.64,8.4,.08,1.71,3.4,'000000','night')
+for z in [6.7,7.55,8.4,9.25,10.1]:b(7.64,1.64,z,.08,1.72,.045,M)
+b(7.63,1.86,8.4,.07,.05,3.46,M)
+for k in range(5):b(7.62,2.42-k*.07,8.4,.03,.045,3.3,'4e8f76','vinyl')
+# Ceiling fluorescent fixtures
+for lx in [3.2,5.8]:
+ for lz in [7.6,9.2]:lamp(lx,lz)
+# Desks along north wall leaving wide central walkway
+desk(3.6,6.82,1)
+desk(5.6,6.82,1)
+# Whiteboard on north wall and white air purifier
+b(3.9,1.52,6.30,1.65,1.05,.04,M,'brushed')
+b(3.9,1.52,6.33,1.57,.97,.02,A,'trim')
+b(2.25,.34,6.55,.36,.68,.24,'ecebe6','trim',1)
+b(2.25,.56,6.675,.28,.16,.015,'4a5460','glassdark')
+# Brown leather sofa facing center
+b(4.9,.28,9.25,1.72,.28,.78,'5a3826','mat',1)
+b(4.9,.64,9.56,1.72,.56,.18,'4e2f20','mat')
+for s in [-1,1]:b(4.9+s*.80,.46,9.25,.14,.36,.78,'4a2c1d','mat')
+for s in [-1,1]:
+ for k in [-1,1]:b(4.9+s*.72,.08,9.25+k*.30,.08,.16,.08,'2a1b12','trim')
+# Tall bookshelves along south wall
+shelf(3.7,10.35)
+shelf(5.4,10.35)
+# Mini-fridge and dartboard in south-west corner
+b(1.95,.48,10.12,.54,.96,.52,'eaeae5','trim',1)
+b(1.95,.50,9.85,.48,.86,.02,'f5f5f2','trim')
+b(2.14,.74,9.825,.03,.18,.03,M,'brushed')
+rod((2.45,1.65,10.50),(2.45,1.65,10.45),.22,'1c1f22','trim')
+rod((2.45,1.65,10.445),(2.45,1.65,10.435),.14,'e5e0d4','trim')
+rod((2.45,1.65,10.432),(2.45,1.65,10.422),.045,'c93028','trim')
+# Dynamic spherical kickable soccer ball is spawned by game.js at (6.85, 0.125, 8.45)
 # Stair assembly. Positive x points into the two adjacent flights.
 iron='504541';steel='a4a19a';rust='80665b';coal='36302e'
 def stairs(x,z,main):
