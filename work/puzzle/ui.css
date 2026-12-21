@@ -48,7 +48,7 @@ nav .ico{height:23px;width:23px;filter:drop-shadow(0 1px 3px #000)}
  header nav{gap:0}header nav button{min-width:42px;font-size:10px;padding:3px}
  #near{bottom:26%}#tip b{font-size:13px}#tip{font-size:10px}#vital .health{font-size:11px}
 }
-@media(max-width:355px){header nav button{min-width:38px}#place{font-size:0}#level{margin:0}}
+@media(max-width:355px){header nav button{min-width:34px}#place{font-size:0}#level{margin:0}}
 @media(max-height:500px){aside{padding-top:10px}#near{bottom:14%}#tip{display:none}}
 
 /* 調査資料 */
@@ -96,9 +96,35 @@ nav .ico{height:23px;width:23px;filter:drop-shadow(0 1px 3px #000)}
 .feedback:not(:empty){margin-top:10px}
 .game .recovered{color:#34654a;font:bold 16px var(--mono)}
 .game .display{font:600 26px var(--mono);text-align:center;letter-spacing:.13em;padding:13px 0;border-block:1px solid var(--line);margin:12px 0}
-.game.ending{background:#12171b;color:#f2ece1;--stock:#12171b;--accent:var(--gold);--line:#fff4;line-height:2}
-.ending .note{background:#fff1}
+.game.ending{background:#12171b;color:#f2ece1;--stock:#12171b;--accent:var(--gold);--line:#fff4;line-height:1.78;width:min(94vw,520px);border:1px solid #ffffff24;overflow-x:hidden}
+.ending section{padding:0 var(--pad) 18px}
+.ending .note{background:#ffffff12;margin:11px 0;padding:10px 14px}
 .ending .main{color:var(--ink);background:#efe5cf}
+.end-art{display:block;width:calc(100% + var(--pad)*2);max-width:none;height:auto;max-height:164px;object-fit:cover;margin:0 calc(var(--pad)*-1) 14px;border-bottom:1px solid var(--line)}
+.end-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:#00000028;text-align:center}
+.end-stats small{display:block;font:500 10px system-ui;letter-spacing:.12em;opacity:.75;margin-bottom:2px}
+.end-stats b{font:700 15px var(--mono);color:var(--accent)}
+.end-copy p{margin:8px 0}
+.end-hint{font-size:12px;color:#b8d4d2;border-top:1px dashed #ffffff2b;padding-top:9px;margin-top:11px!important}
+.game.end-normal{background:linear-gradient(165deg,#0f1c2a,#121f28);--stock:#101c28;--accent:#8ee6d5;border-color:#8ee6d544}
+.game.end-true{background:linear-gradient(165deg,#241c14,#1a1714);--stock:#231b13;--accent:#f5d58e;border-color:#f5d58e66}
+.game.end-true .main{background:#f5d58e;color:#231a0f}
+.game.end-time{background:#0b0f16;--stock:#0b0f16;--accent:#e8ca92;border-color:#e8ca9244}
+.game.end-san{background:linear-gradient(165deg,#1d090d,#0e0507);--stock:#1c090c;--accent:#ff8a7a;border-color:#ff786755}
+.end-san .main{background:#ff9487;color:#1e0609}
+#endFx{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;transition:opacity 1s ease}
+#endFx.normal{opacity:1;background:radial-gradient(circle at 50% 35%,transparent 28%,#061321cc 100%)}
+#endFx.true{opacity:1;background:radial-gradient(circle at 60% 28%,#fff2c955 0%,#e9b97422 45%,transparent 78%)}
+#endFx.bad-time{opacity:1;background:#020408}
+#endFx.bad-san{opacity:1;background:radial-gradient(circle at center,#2c050a88 0%,#050102ee 82%)}
+@media(prefers-reduced-motion:no-preference){
+ .ending .end-art{animation:endFade .45s ease-out}
+ .ending .end-copy,.ending .end-stats{animation:endRise .4s ease-out}
+ #endFx.bad-san{animation:sanPulse 3.6s ease-in-out infinite}
+ @keyframes endFade{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:scale(1)}}
+ @keyframes endRise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes sanPulse{0%,100%{opacity:.92}50%{opacity:1}}
+}
 /* 解錠盤 */
 .game.machine{--line:#ffffff30;--accent:#f2cb86;--stock:#24272a;--secondary:#d6d6ce;color:#edece5;background:linear-gradient(125deg,#323538,#1c2023);border:1px solid #565854;border-radius:7px;max-width:min(94vw,412px)}
 .machine .bar b{font:600 18px system-ui}
@@ -193,4 +219,4 @@ nav .ico{height:23px;width:23px;filter:drop-shadow(0 1px 3px #000)}
  .home .face{display:none}.apps i{height:42px;width:42px}.apps{padding-top:6px}
  .home section{padding-top:4px}
 }
-@media(prefers-reduced-motion:reduce){.game .printed{animation:none}#vital i:after{transition:none}}
+@media(prefers-reduced-motion:reduce){.game .printed{animation:none}#vital i:after{transition:none}#endFx{transition-duration:.12s}}

@@ -99,6 +99,7 @@ function useDoor(){
  if(!state.free)return deadline?puzzle(0):alarm()
  if(inSwing(x,z)){blocked=true;scan();return}
  direction=swing?-1:1
+ sfx.door()
  scan()
 }
 // Distinguish a tap on the actual leaf from dragging to look around.
@@ -174,6 +175,7 @@ near.onclick=e=>{
  code='';terminal()
 }
 function alarm(){
+ sfx.alarm()
  page('緊急速報','校舎封鎖のお知らせ', skyline()+'<div class="face"><small>神戸大学　／　研究棟</small><time>00:00</time></div><div class="warning"><div class="alertMark">'+glyph('alert')+' 緊急警報</div><p>校舎の安全システムに異常が発生しました。<b>10分後</b>に校舎を封鎖します。</p><article>王さん、まず扉のパネルを調べてください。困ったらスマホで私に聞いてください。</article>'+rules()+actions(btn('start','避難を開始　10:00','main'))+'</div>',()=>{deadline=Date.now()+600000;refreshVitals();puzzle(0)},null,false,'phone alert')
 }
 function keypad(n=9){return '<div class="digits">'+Array.from({length:n},(_,i)=>btn('n'+(i+1)%10,(i+1)%10)).join('')+'</div>'}
@@ -225,6 +227,7 @@ function puzzle(n,fx=false){
    return
  }
  solved.add(n)
+ sfx.solve()
  const gain=adjustSAN(SAN.recovery)
  if(!n){
   state.free=true
@@ -338,17 +341,37 @@ function finish(type){
  if(ending)return
  ending=type
  if(plan.open)plan.close()
- if(type==='TRUE'){dark=false;tone()}
- if(type==='BAD')can.style.visibility='hidden'
- const [title,story]={
- NORMAL:['退室を確認しました。','扉の向こうに人影はない。警報は止み、スマホには最後の一行だけが残っていた。'+note('退室を確認しました。ご協力ありがとうございました。')+'王「……何に協力したんだ？」'],
- TRUE:['午前零時、もう一度。','まぶしい光。目を開けると、明るい B406 の同じ机だった。'+note('予備試行 01　／　シミュレーション終了<br>課題設計　王　　参加者　王')+'研究者「AI の答えは正しかったのに、なぜ、もう一つの答えを探したんですか？」<br><br>王「……第４章、書き直しか。」'],
- BAD:san===0?['意識が遠のく。','音が消え、指先の感覚がなくなる。'+note('SAN　0　／　試行中断')+'王「……さっきも、ここにいたような……」']:['00:00','照明が消える。暗闇の中で、スマホが一度だけ光った。'+note('実験を初期状態に戻します。')+'時計の針は、再び午前零時を指していた。']
- }[type]
- page(type+' END',title,story+actions(btn('reset','最初から'),type==='BAD'&&san>0?btn('retry','記録を残して再挑戦','main'):''),id=>{
+ const kind=type==='NORMAL'?'normal':type==='TRUE'?'true':san===0?'san':'time'
+ if(kind==='normal'){
+  deck=4;seat=0;walkStart=null;x=0;z=-2.1;yaw=0;pitch=.04
+  setEndFx('normal')
+ }else if(kind==='true'){
+  dark=false;tone();jump(1);seat=1;yaw=-.49;pitch=-.12
+  setEndFx('true')
+ }else if(kind==='time'){
+  can.style.visibility='hidden'
+  setEndFx('bad-time')
+ }else{
+  can.style.visibility='hidden'
+  setEndFx('bad-san')
+ }
+ sfx.ending(kind)
+ const elapsedSec=deadline?Math.min(600,Math.max(0,600-remaining())):0
+ const elapsedText=[Math.floor(elapsedSec/60),elapsedSec%60].map(v=>String(v).padStart(2,'0')).join(':')
+ const goal=unsealed||solved.has(5)?5:4
+ const cleared=[1,2,3,4,5].filter(n=>solved.has(n)).length
+ const stats='<div class="end-stats"><div><small>経過時間</small><b>'+elapsedText+'</b></div><div><small>最終 SAN</small><b>'+san+' / '+SAN.max+'</b></div><div><small>解いた謎</small><b>'+cleared+' / '+goal+'</b></div></div>'
+ const replayHint=kind==='normal'&&!solved.has(5)?'<p class="end-hint">※ B501 の記録に、まだ見ぬもう一つの真実が残されているかもしれない。</p>':''
+ const [label,title,story]={
+ normal:['NORMAL END','退室を確認しました。','扉の向こうに人影はない。夜風が頬を撫で、警報は静かに止んだ。<br>スマホには最後の一行だけが残っていた。'+note('退室を確認しました。ご協力ありがとうございました。')+'<p>王「……何に協力したんだ？」</p>'+replayHint],
+ true:['TRUE END','午前零時、もう一度。','まぶしい朝の光がブラインドの隙間から差し込む。<br>目を開けると、明るい B406 のいつもの机だった。'+note('予備試行 01　／　シミュレーション終了<br>課題設計　王　　参加者　王')+'<p>研究者「AI の答えは正しかったのに、なぜ、もう一つの答えを探したんですか？」</p><p>王「……第４章、書き直しか。」</p>'],
+ time:['BAD END　／　TIME UP','00:00','照明が一斉に落ち、重いシャッターの音が廊下に響く。<br>暗闇の中で、スマホの画面だけが一度だけ光った。'+note('実験を初期状態に戻します。')+'<p>時計の針は、再び午前零時を指していた。</p>'],
+ san:['BAD END　／　SAN 0','意識が遠のく。','遠ざかる足音。音が消え、指先の感覚がなくなっていく。<br>同じ廊下が、いつまでも目の前で繰り返されている。'+note('SAN　0　／　試行中断')+'<p>王「……さっきも、ここにいたような……」</p>']
+ }[kind]
+ page(label,title,endingScene(kind)+stats+'<div class="end-copy">'+story+'</div>'+actions(btn('reset','最初から'),type==='BAD'&&san>0?btn('retry','記録を残して再挑戦','main'):''),id=>{
  if(id==='reset')return location.reload()
- ending='';can.style.visibility='';deadline=Date.now()+600000;close()
- },null,false,'ending')
+ setEndFx('');ending='';can.style.visibility='';deadline=Date.now()+600000;sfx.updateHum();close()
+ },null,false,'ending end-'+kind)
 }
 setInterval(()=>{
  if(ending||!deadline)return

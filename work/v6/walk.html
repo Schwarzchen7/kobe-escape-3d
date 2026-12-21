@@ -33,7 +33,18 @@ svg{width:min(92vw,54vh,560px)}#map5 svg{width:min(92vw,58vh,560px)}
 nav{flex-wrap:wrap}#tip{max-width:56vw}
 @media(max-width:720px){header{flex-direction:column;align-items:flex-start}}
 @media(max-width:470px){button,select{font-size:11px;padding:8px 6px}select{max-width:91px}}
-</style><div id=shadeNight></div><div id=wake aria-hidden=true><div id=mist></div><div id=shade></div><div id=upper></div><div id=lower></div></div>
+#wakeTitle{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 24px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .55s ease,transform .65s ease;z-index:2;color:#f5efe4;text-shadow:0 2px 18px #000e}
+#wakeTitle.show{opacity:1;transform:translateY(0)}
+#wakeTitle small{display:block;font:600 11px monospace;letter-spacing:.26em;color:#e8ca92;margin-bottom:10px}
+#wakeTitle strong{display:block;font:700 clamp(28px,6vw,48px)/1.25 "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;letter-spacing:.12em}
+#wakeTitle em{display:block;font:500 clamp(14px,2.4vw,19px)/1.6 "Yu Mincho","Hiragino Mincho ProN",serif;font-style:normal;letter-spacing:.22em;color:#cfe2f7;margin-top:10px}
+#wakeTitle p{margin:18px auto 0;max-width:34em;font:400 clamp(12px,1.8vw,14px)/1.8 system-ui;letter-spacing:.08em;color:#cbd5e1}
+#wakeLine{position:absolute;left:50%;bottom:max(9%,44px);transform:translateX(-50%) translateY(6px);width:min(88vw,38em);text-align:center;padding:11px 18px;border-radius:10px;background:linear-gradient(90deg,transparent,#050911c8 16% 84%,transparent);border-bottom:1px solid #e8ca9266;color:#fbf6ec;font:500 clamp(13px,2.1vw,16px)/1.7 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.06em;text-shadow:0 1px 6px #000;opacity:0;pointer-events:none;transition:opacity .28s ease,transform .3s ease;z-index:2}
+#wakeLine.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#wakeSkip{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));font:500 11px system-ui;letter-spacing:.14em;color:#e8ca92b8;padding:6px 10px;border:1px solid #ffffff28;border-radius:999px;background:#070b1480;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s ease}
+#wakeSkip.show{opacity:1}
+@media(prefers-reduced-motion:reduce){#wakeTitle,#wakeLine,#wakeSkip{transition-duration:.12s}}
+</style><div id=shadeNight></div><div id=wake aria-hidden=true><div id=mist></div><div id=shade></div><div id=upper></div><div id=lower></div><div id=wakeTitle><small>KOBE UNIVERSITY　／　4F B406</small><strong>神大の脱出 2.0</strong><em>── 午前零時の研究棟 ──</em><p>修士論文の執筆中、いつの間にか机で眠ってしまった──</p></div><div id=wakeLine></div><div id=wakeSkip>タップでスキップ</div></div>
 <aside class=asleep inert><header><div><small>KOBE　 /　<span id=level>4F</span>　·　00:00</small><h1>午前零時の研究棟</h1></div><nav><select id=places aria-label="場所"></select><button id=tour>▶ 13→6</button><button id=up>▶ 5F</button><button id=mapBtn>地図</button><button id=photo>実写</button><button id=night>夜間</button><button id=reset aria-label="目覚めをもう一度" title="目覚めをもう一度">↺</button></nav></header>
 <div id=time></div><div id=cross></div><div id=stick><div id=nub></div></div><div id=tip></div></aside>
 <dialog id=plan><button id=closeMap>×</button><div class="tabs"><button id=four>4F</button><button id=five>5F</button></div>MAPSVG</dialog><script>THREELIB</script><script>
@@ -42,6 +53,19 @@ const T=THREE,renderer=new T.WebGLRenderer({antialias:true}),scene=new T.Scene()
 document.body.prepend(can);renderer.setPixelRatio(Math.min(1.65,devicePixelRatio));scene.background=new T.Color(0x000000)
 function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?86:70;cam.updateProjectionMatrix()}resize();onresize=resize
 const group=new T.Group();scene.add(group)
+// Subtle midnight dust motes across B406 and the 4F/5F corridor
+const dust=(()=>{
+ const n=90,pos=new Float32Array(n*3)
+ for(let i=0;i<n;i++){
+  const inLab=i<45
+  pos[i*3]=inLab?1.6+Math.random()*3.8:-.9+Math.random()*2.2
+  pos[i*3+1]=.45+Math.random()*2.15+(i>72?3.5:0)
+  pos[i*3+2]=inLab?.4+Math.random()*3.9:Math.random()*24-2
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3))
+ const mat=new T.PointsMaterial({color:0xb9d3f7,size:.024,transparent:true,opacity:.32,depthWrite:false})
+ const pts=new T.Points(geo,mat);pts.frustumCulled=false;scene.add(pts);return pts
+})()
 const loader=new T.TextureLoader()
 function readTex(i,color){
  const v=g.bufferViews[g.images[g.textures[i].source].bufferView]
@@ -388,37 +412,80 @@ for(let el of document.querySelectorAll('button')){
  el.onpointerup=e=>{if(e.pointerType==='touch'){el.lastTap=performance.now();run()}}
  el.onclick=e=>{if(!e.detail||!el.lastTap||performance.now()-el.lastTap>650)run()}
 }
-const lids=$('wake'),hud=document.querySelector('aside')
-let waking=false,wakeStart=null,seat=0,walkStart=null,sceneReady=false
+const lids=$('wake'),hud=document.querySelector('aside'),wakeTitle=$('wakeTitle'),wakeLine=$('wakeLine'),wakeSkip=$('wakeSkip')
+let waking=false,wakeStart=null,seat=0,walkStart=null,sceneReady=false,wakeCaption=''
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const ease=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)}
+function setWakeLine(text){
+ if(wakeCaption===text)return
+ wakeCaption=text
+ if(text){wakeLine.textContent=text;wakeLine.classList.add('show')}
+ else wakeLine.classList.remove('show')
+}
+function finishWake(){
+ waking=false;lids.hidden=true;hud.inert=false;hud.classList.remove('asleep')
+ wakeTitle.classList.remove('show');wakeSkip.classList.remove('show');setWakeLine('')
+ pitch=-.162;yaw=-.49
+}
+lids.addEventListener('pointerdown',()=>{
+ if(waking && wakeStart!==null && performance.now()-wakeStart>550)finishWake()
+})
 function wake(){
  jump(1);dark=true;tone();seat=1;walkStart=null
  keys={};dx=dz=0;drag=null;thumb=null;$('nub').style.transform=''
- waking=true;wakeStart=null
+ waking=true;wakeStart=null;wakeCaption=''
  hud.inert=true;hud.classList.add('asleep')
  lids.hidden=false;lids.className='closed'
+ lids.style.setProperty('--open','0')
+ lids.style.setProperty('--blur','1')
+ lids.style.setProperty('--shade','1')
+ wakeTitle.classList.add('show');wakeLine.classList.remove('show');wakeSkip.classList.remove('show')
 }
 function firstPerson(now){
  if(!sceneReady || document.hidden)return
  if(wakeStart===null)wakeStart=now
  const t=now-wakeStart
- const open=ease((t-350)/598)-ease((t-1070)/324)
- const release=ease((t-1510)/927)
- const more=ease((t-2460)/1350)
- const wide=.425*open+release
- const up=release*.40+more*.60
- const focus=.15+.85*ease((t-1530)/1850)
+ if(reduceMotion()){
+  const p=ease(t/900)
+  if(t>350)wakeTitle.classList.remove('show')
+  lids.style.setProperty('--open',String(p))
+  lids.style.setProperty('--blur',String(1-p))
+  lids.style.setProperty('--shade',String(.24+.76*(1-p)))
+  cam.fov=cam.aspect<1?86:70;cam.updateProjectionMatrix()
+  cam.position.set(x,1.24,z);yaw=-.49;pitch=-.162
+  cam.rotation.set(pitch,yaw,0,'YXZ')
+  if(t>=1150)finishWake()
+  return
+ }
+ // 0–1300ms: Title card & closed-eye breathing
+ // 1300–2700ms: Groggy blink open & lift off the desk
+ // 2700–4500ms: Head glance toward the locked red-lit B406 door & back
+ // 4500–5100ms: Smooth settle into exact seated viewpoint
+ if(t>550)wakeSkip.classList.add('show')
+ if(t>1180)wakeTitle.classList.remove('show')
+ const breath=Math.sin(t*.0028)*.008*(1-ease((t-1300)/900))
+ const blink=ease((t-1300)/480)-ease((t-1860)/270)
+ const release=ease((t-2160)/820)
+ const more=ease((t-2780)/1150)
+ const wide=Math.min(1,.44*blink+release)
+ const up=release*.45+more*.55
+ const focus=.12+.88*ease((t-2050)/1650)
  lids.style.setProperty('--open',String(wide))
  lids.style.setProperty('--blur',String(1-focus))
- lids.style.setProperty('--shade',String((1-up)*.71+.24))
- const fov=(cam.aspect<1?86:70)-(1-up)*12
+ lids.style.setProperty('--shade',String((1-up)*.70+.24))
+ const glanceOut=ease((t-2850)/680)
+ const glanceBack=ease((t-3820)/720)
+ const glance=glanceOut*(1-glanceBack)
+ const fov=(cam.aspect<1?86:70)-(1-up)*11
  cam.fov=fov;cam.updateProjectionMatrix()
- cam.position.set(x+.019*(1-up),.862+up*.378,z-.449*(1-up))
- yaw=-.49+(1-up)*.091;pitch=-.345+.183*up
+ cam.position.set(x+.019*(1-up),.862+up*.378+breath,z-.449*(1-up))
+ yaw=-.49+(1-up)*.091+glance*.94
+ pitch=-.345+.183*up+glance*.08
  cam.rotation.set(pitch,yaw,.243*(1-up),'YXZ')
- if(t>=3810){
-   waking=false;lids.hidden=true;hud.inert=false;hud.classList.remove('asleep');pitch=-.162;yaw=-.49
- }
+ if(t>=1650 && t<2950)setWakeLine('王「……んっ……もう、午前零時……？」')
+ else if(t>=2950 && t<4700)setWakeLine('王「まずい、帰らないと……。まずは研究室の扉から出よう。」')
+ else if(t>=4700)setWakeLine('')
+ if(t>=5100)finishWake()
 }
 
 let hiddenAt=null
@@ -446,6 +513,8 @@ function tick(now){
  let msg=tourStart!==null?(upTour?'13 → 15 → 16 → 27 → 18':'13 → 06　／　ドラッグで自由移動'):real?'360°　実写資料　 /　ドラッグで見回す':'移動　WASD ／ 左スティック<br>視点　画面をドラッグ'
  if(!real&&deck===5&&z< -14.92&&x<1.4)msg='ここまでが探索範囲です'
  if(tip.innerHTML!==msg)tip.innerHTML=msg
+ dust.visible=dark&&!real
+ if(dust.visible&&!reduceMotion()){dust.position.y=Math.sin(now*.00045)*.06;dust.position.x=Math.cos(now*.00028)*.04}
  renderer.render(scene,cam);requestAnimationFrame(tick)}
 requestAnimationFrame(tick)
 </script></html>
